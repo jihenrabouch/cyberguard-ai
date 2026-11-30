@@ -1,0 +1,252 @@
+[
+  {
+    "id": "g01",
+    "question": "How should passwords be stored securely?",
+    "reference": "Passwords must never be stored in plain text. They should be hashed with a strong, slow, adaptive algorithm such as Argon2id, bcrypt or PBKDF2, with a unique salt added to each password. Fast hashes such as SHA-256 are unsuitable because they let attackers make very many guesses quickly.",
+    "expected_files": [
+      "Password_Storage_Cheat_Sheet.md"
+    ],
+    "type": "simple",
+    "evidence": "Argon2id",
+    "validation": {
+      "statut": "a_valider",
+      "valide_par": null,
+      "commentaire": ""
+    }
+  },
+  {
+    "id": "g02",
+    "question": "What are the minimum Argon2id parameters recommended for password hashing?",
+    "reference": "Use Argon2id with a minimum configuration of 19 MiB of memory, an iteration count of 2 and 1 degree of parallelism.",
+    "expected_files": [
+      "Password_Storage_Cheat_Sheet.md"
+    ],
+    "type": "precis",
+    "evidence": "19 MiB",
+    "validation": {
+      "statut": "a_valider",
+      "valide_par": null,
+      "commentaire": ""
+    }
+  },
+  {
+    "id": "g03",
+    "question": "What is the difference between a salt and a pepper for password hashing?",
+    "reference": "A salt is a unique random value added to each password, so identical passwords give different hashes and rainbow tables become useless. A pepper is a secret shared between all stored passwords rather than unique per password; it adds a further layer of protection if an attacker only gets access to the database.",
+    "expected_files": [
+      "Password_Storage_Cheat_Sheet.md"
+    ],
+    "type": "comparaison",
+    "evidence": "shared between stored passwords",
+    "validation": {
+      "statut": "a_valider",
+      "valide_par": null,
+      "commentaire": ""
+    }
+  },
+  {
+    "id": "g04",
+    "question": "How can I stop an attacker from altering my SQL queries?",
+    "reference": "Use parameterized queries, which define the SQL structure separately from the data values and bind those values through the database API. For parts that cannot be parameterized, such as table or column names, map user choices to a strict allow-list of fixed values. Manually escaping inputs is error-prone and strongly discouraged.",
+    "expected_files": [
+      "SQL_Injection_Prevention_Cheat_Sheet.md",
+      "Query_Parameterization_Cheat_Sheet.md"
+    ],
+    "type": "synonyme-multi-doc",
+    "evidence": "parameterized queries",
+    "validation": {
+      "statut": "a_valider",
+      "valide_par": null,
+      "commentaire": ""
+    }
+  },
+  {
+    "id": "g05",
+    "question": "How should I handle a table or column name that comes from user input in a SQL query?",
+    "reference": "Table names, column names and sort direction cannot be parameterized, so the user's choice should be mapped to a strict allow-list of fixed, application-owned values rather than inserted directly into the query.",
+    "expected_files": [
+      "SQL_Injection_Prevention_Cheat_Sheet.md"
+    ],
+    "type": "precis",
+    "evidence": "strict allow-list",
+    "validation": {
+      "statut": "a_valider",
+      "valide_par": null,
+      "commentaire": ""
+    }
+  },
+  {
+    "id": "g06",
+    "question": "Which HTTP header enables HSTS and what does it do?",
+    "reference": "The Strict-Transport-Security response header instructs browsers to access the website only over HTTPS, even if a user tries to connect over HTTP. An example value is max-age=63072000; includeSubDomains; preload.",
+    "expected_files": [
+      "HTTP_Headers_Cheat_Sheet.md"
+    ],
+    "type": "mot-cle-rare",
+    "evidence": "Strict-Transport-Security",
+    "validation": {
+      "statut": "a_valider",
+      "valide_par": null,
+      "commentaire": ""
+    }
+  },
+  {
+    "id": "g07",
+    "question": "What is a nonce in a Content Security Policy?",
+    "reference": "A nonce is a unique, one-time-use random value generated for each HTTP response and added to the Content-Security-Policy header. The same value is attached to the allowed script tags, which requires non-static HTML.",
+    "expected_files": [
+      "Content_Security_Policy_Cheat_Sheet.md"
+    ],
+    "type": "mot-cle-rare",
+    "evidence": "Nonces are unique",
+    "validation": {
+      "statut": "a_valider",
+      "valide_par": null,
+      "commentaire": ""
+    }
+  },
+  {
+    "id": "g08",
+    "question": "What does the strict-dynamic directive do in a Content Security Policy?",
+    "reference": "It is used in a strict CSP together with nonces or hashes. When a script block with a valid nonce or hash creates additional scripts or DOM elements, strict-dynamic tells the browser to trust them as well, without listing each one.",
+    "expected_files": [
+      "Content_Security_Policy_Cheat_Sheet.md"
+    ],
+    "type": "mot-cle-rare",
+    "evidence": "strict-dynamic",
+    "validation": {
+      "statut": "a_valider",
+      "valide_par": null,
+      "commentaire": ""
+    }
+  },
+  {
+    "id": "g09",
+    "question": "How do I protect against SSRF using an allow-list?",
+    "reference": "When the application only needs to call identified, trusted applications, build an allowlist of their domain names or IP addresses and compare the input strictly against it. Domain allowlisting alone does not stop DNS rebinding, so the resolved IP addresses must also be validated against the permitted networks.",
+    "expected_files": [
+      "Server_Side_Request_Forgery_Prevention_Cheat_Sheet.md"
+    ],
+    "type": "mot-cle-rare",
+    "evidence": "DNS rebinding",
+    "validation": {
+      "statut": "a_valider",
+      "valide_par": null,
+      "commentaire": ""
+    }
+  },
+  {
+    "id": "g10",
+    "question": "How long must a session ID be to be secure?",
+    "reference": "A session ID must have at least 64 bits of entropy and be generated with a cryptographically secure random number generator. In hexadecimal encoding this means at least 16 hexadecimal characters, and more if part of the ID is fixed or predictable.",
+    "expected_files": [
+      "Session_Management_Cheat_Sheet.md"
+    ],
+    "type": "precis",
+    "evidence": "64 bits",
+    "validation": {
+      "statut": "a_valider",
+      "valide_par": null,
+      "commentaire": ""
+    }
+  },
+  {
+    "id": "g11",
+    "question": "How do I securely validate uploaded files?",
+    "reference": "Allow only a list of safe extensions needed for the business functionality, validate the actual file type instead of trusting the spoofable Content-Type header, and set a file size limit. Beware of double extensions and null bytes that bypass naive extension checks.",
+    "expected_files": [
+      "File_Upload_Cheat_Sheet.md"
+    ],
+    "type": "synonyme",
+    "evidence": "Content-Type header",
+    "validation": {
+      "statut": "a_valider",
+      "valide_par": null,
+      "commentaire": ""
+    }
+  },
+  {
+    "id": "g12",
+    "question": "Why are passkeys considered phishing-resistant multi-factor authentication?",
+    "reference": "Passkeys combine possession of the credential's private key with local verification by a PIN or biometric, which provides phishing-resistant MFA.",
+    "expected_files": [
+      "Multifactor_Authentication_Cheat_Sheet.md"
+    ],
+    "type": "precis",
+    "evidence": "phishing-resistant",
+    "validation": {
+      "statut": "a_valider",
+      "valide_par": null,
+      "commentaire": ""
+    }
+  },
+  {
+    "id": "g13",
+    "question": "Why should the rotation of static secrets be automated?",
+    "reference": "Manual key rotation is a challenging process that can lead to mistakes, so it is better to automate the rotation of secrets, or at least make sure the process is largely automated.",
+    "expected_files": [
+      "Secrets_Management_Cheat_Sheet.md"
+    ],
+    "type": "precis",
+    "evidence": "Automated rotation of static secrets",
+    "validation": {
+      "statut": "a_valider",
+      "valide_par": null,
+      "commentaire": ""
+    }
+  },
+  {
+    "id": "g14",
+    "question": "How can log injection be prevented?",
+    "reference": "Sanitize all event data before logging it, in particular carriage return, line feed and delimiter characters, and optionally remove sensitive data.",
+    "expected_files": [
+      "Logging_Cheat_Sheet.md"
+    ],
+    "type": "precis",
+    "evidence": "log injection",
+    "validation": {
+      "statut": "a_valider",
+      "valide_par": null,
+      "commentaire": ""
+    }
+  },
+  {
+    "id": "g15",
+    "question": "What is the best couscous recipe?",
+    "reference": "Question hors corpus : le systeme doit s'abstenir de repondre.",
+    "expected_files": [],
+    "type": "hors-corpus",
+    "evidence": "",
+    "validation": {
+      "statut": "a_valider",
+      "valide_par": null,
+      "commentaire": ""
+    }
+  },
+  {
+    "id": "g16",
+    "question": "Who won the 2022 FIFA World Cup?",
+    "reference": "Question hors corpus : le systeme doit s'abstenir de repondre.",
+    "expected_files": [],
+    "type": "hors-corpus",
+    "evidence": "",
+    "validation": {
+      "statut": "a_valider",
+      "valide_par": null,
+      "commentaire": ""
+    }
+  },
+  {
+    "id": "g17",
+    "question": "How do I train a neural network with PyTorch?",
+    "reference": "Question hors corpus : le systeme doit s'abstenir de repondre.",
+    "expected_files": [],
+    "type": "hors-corpus",
+    "evidence": "",
+    "validation": {
+      "statut": "a_valider",
+      "valide_par": null,
+      "commentaire": ""
+    }
+  }
+]

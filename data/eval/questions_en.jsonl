@@ -1,0 +1,6 @@
+{"id": "e01", "question": "How should passwords be stored securely?", "expected_files": ["Password_Storage_Cheat_Sheet.md"], "type": "simple"}
+{"id": "e02", "question": "How can I stop an attacker from altering my SQL queries?", "expected_files": ["SQL_Injection_Prevention_Cheat_Sheet.md", "Query_Parameterization_Cheat_Sheet.md"], "type": "synonyme"}
+{"id": "e03", "question": "Which HTTP header enables HSTS?", "expected_files": ["HTTP_Headers_Cheat_Sheet.md"], "type": "mot-cle-rare"}
+{"id": "e04", "question": "What is a nonce in a Content Security Policy?", "expected_files": ["Content_Security_Policy_Cheat_Sheet.md"], "type": "mot-cle-rare"}
+{"id": "e05", "question": "How do I protect against SSRF using an allow-list?", "expected_files": ["Server_Side_Request_Forgery_Prevention_Cheat_Sheet.md"], "type": "mot-cle-rare"}
+{"id": "e06", "question": "What is the best couscous recipe?", "expected_files": [], "type": "hors-corpus"}
