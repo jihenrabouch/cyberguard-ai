@@ -1,0 +1,80 @@
+### Collection de requêtes — CyberGuard AI (extension VS Code "REST Client", ou Bruno / IntelliJ HTTP Client)
+### Lancer l'API : uvicorn backend.app.main:app --reload --port 8000
+
+@host = http://localhost:8000
+
+### 1. Santé de l'API et de ses dépendances (PostgreSQL, Qdrant, LLM)
+GET {{host}}/health
+
+### 2. Streaming SSE — cas nominal (le flux arrive événement par événement)
+POST {{host}}/api/v1/chat/stream
+Content-Type: application/json
+
+{
+  "prompt": "Comment stocker les mots de passe de façon sécurisée ?",
+  "session_id": "test-123"
+}
+
+### 3. Streaming SSE — avec top_k et filtre sur les métadonnées
+POST {{host}}/api/v1/chat/stream
+Content-Type: application/json
+
+{
+  "prompt": "Comment protéger les cookies de session ?",
+  "session_id": "test-filtre",
+  "top_k": 3,
+  "filters": { "title": "Session Management" }
+}
+
+### 4. Abstention : question hors corpus (aucune source -> réponse d'abstention)
+POST {{host}}/api/v1/chat/stream
+Content-Type: application/json
+
+{
+  "prompt": "Quelles sont les obligations de conformité RGPD ?",
+  "session_id": "test-abstention"
+}
+
+### 5. Réponse complète sans streaming
+POST {{host}}/api/v1/chat/sync
+Content-Type: application/json
+
+{
+  "prompt": "Comment prévenir une injection SQL ?",
+  "session_id": "test-sync"
+}
+
+### 6. Historique paginé (toutes conversations)
+GET {{host}}/api/v1/history?limit=10&offset=0
+
+### 7. Historique d'une conversation
+GET {{host}}/api/v1/history?session_id=test-123
+
+### --- Cas d'erreur : chaque requête doit répondre 422 au format {"error": {...}} ---
+
+### 8. Prompt vide
+POST {{host}}/api/v1/chat/stream
+Content-Type: application/json
+
+{ "prompt": "" }
+
+### 9. Prompt trop court (< 3 caractères)
+POST {{host}}/api/v1/chat/stream
+Content-Type: application/json
+
+{ "prompt": "ab" }
+
+### 10. top_k hors limites (1 à 20)
+POST {{host}}/api/v1/chat/stream
+Content-Type: application/json
+
+{ "prompt": "Comment stocker les mots de passe ?", "top_k": 99 }
+
+### 11. Champ inconnu (contrat strict : extra = forbid)
+POST {{host}}/api/v1/chat/stream
+Content-Type: application/json
+
+{ "prompt": "Comment stocker les mots de passe ?", "debug": true }
+
+### 12. Pagination invalide
+GET {{host}}/api/v1/history?limit=0

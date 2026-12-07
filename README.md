@@ -120,7 +120,57 @@ Prérequis : Python 3 et Docker.
    docker compose up -d
    ```
 
-   Qdrant est ensuite accessible sur `http://localhost:6333`.
+   Qdrant est ensuite accessible sur `http://localhost:6333`, et PostgreSQL sur le port `5432`.
+
+3. Lancer l'API backend (depuis la racine du dépôt) :
+
+   ```bash
+   pip install -r backend/requirements.txt
+   cp .env.example .env
+   uvicorn backend.app.main:app --reload --port 8000
+   ```
+
+   Documentation interactive : `http://localhost:8000/docs`. Pour une démo sans corpus ni LLM, mettre `RETRIEVER_MODE=mock` et `LLM_PROVIDER=mock` dans `.env`. Le guide détaillé est dans `docs/guide_seance4.md`.
+
+## Documentation de l'API
+
+| Méthode | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | État de l'API, de PostgreSQL, de Qdrant et du LLM (`healthy` ou `degraded`) |
+| POST | `/api/v1/chat/stream` | Réponse RAG en streaming SSE (`text/event-stream`) |
+| POST | `/api/v1/chat/sync` | Réponse RAG complète, sans streaming |
+| GET | `/api/v1/history?limit=10&offset=0&session_id=…` | Historique paginé des messages et de leurs citations |
+
+**Corps des requêtes `POST`** (`QueryRequest`, tout champ inconnu est refusé) :
+
+| Champ | Type | Contraintes |
+|---|---|---|
+| `prompt` | string | obligatoire, 3 à 500 caractères |
+| `session_id` | string | optionnel, UUID généré si absent, 64 caractères max (`[A-Za-z0-9_-]`) |
+| `top_k` | int | optionnel, 1 à 20, défaut 5 |
+| `filters` | objet | optionnel, égalité sur les métadonnées, ex. `{"title": "Password Storage"}` |
+
+**Format des événements SSE** : chaque événement est une ligne `data: {JSON}` suivie d'une ligne vide. Le champ `type` détermine le contenu.
+
+| `type` | Champs | Rôle |
+|---|---|---|
+| `status` | `message` | Étape en cours (recherche, génération) |
+| `sources` | `citations[]` | Passages retenus : `chunk_id`, `document_id`, `title`, `section`, `url`, `score`, `content_snippet` |
+| `token` | `content` | Fragment de la réponse |
+| `done` | `session_id`, `total_latency_ms`, `ttft_ms` | Fin du flux |
+| `error` | `message` | Erreur survenue pendant le flux |
+
+```text
+data: {"type":"status","message":"Recherche hybride (dense + BM25) dans le corpus OWASP…"}
+
+data: {"type":"sources","citations":[{"chunk_id":"Password_Storage_Cheat_Sheet-0003","document_id":"Password_Storage_Cheat_Sheet.md","title":"Password Storage","section":"Argon2id","url":"https://cheatsheetseries.owasp.org/…","score":0.032787,"content_snippet":"…"}]}
+
+data: {"type":"token","content":"Utilisez "}
+
+data: {"type":"done","session_id":"test-123","total_latency_ms":1728.38,"ttft_ms":81.63}
+```
+
+**Erreurs** : toutes au format `{"error": {"code": "…", "message": "…", "details": […]}}` (422 validation, 503 service indisponible, 500 erreur interne sans détail technique). Des requêtes prêtes à l'emploi sont dans `backend/api_tests.http`.
 
 ## Licence et attribution des données
 

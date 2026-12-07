@@ -241,6 +241,8 @@ data/index/
 # Model/cache files
 .cache/
 models/
+# ...sauf le package des modèles SQLAlchemy du backend (code source, pas des poids de modèles)
+!backend/app/models/
 *.safetensors
 *.bin
 

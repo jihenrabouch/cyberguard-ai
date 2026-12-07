@@ -1,0 +1,130 @@
+"""Orchestrateur RAG asynchrone : recherche -> sources -> génération en streaming -> persistance.
+
+`event_generator` est le coeur de la séance : un générateur asynchrone qui produit les événements SSE
+au fur et à mesure (status, sources, tokens, done). Le client voit le premier token dès qu'il est produit
+par le LLM, sans attendre la fin de la génération (TTFT faible).
+"""
+import asyncio
+import logging
+import time
+from collections.abc import AsyncIterator
+
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from ..core.exceptions import AppError
+from ..models.chat import utcnow
+from ..schemas.chat import CitationDTO, QueryRequest, StreamChunkDTO
+from .llm import LLMClient
+from .persistence import save_exchange
+from .retrieval import Retriever
+
+logger = logging.getLogger("cyberguard.rag")
+
+ABSTENTION_MESSAGE = (
+    "Je ne trouve pas d'information suffisante dans le corpus OWASP pour répondre à cette question. "
+    "Essayez de la reformuler ou de la préciser."
+)
+
+
+def chunk_to_citation(chunk: dict) -> CitationDTO:
+    text = chunk["text"]
+    return CitationDTO(
+        chunk_id=chunk["chunk_id"],
+        document_id=chunk.get("source_file") or chunk["chunk_id"],
+        title=chunk.get("title"),
+        section=chunk.get("section"),
+        url=chunk.get("url"),
+        score=round(float(chunk.get("rrf_score", 0.0)), 6),
+        content_snippet=text if len(text) <= 500 else text[:499] + "…",
+    )
+
+
+def apply_filters(chunks: list[dict], filters: dict | None) -> list[dict]:
+    """Filtre d'égalité sur les métadonnées (insensible à la casse pour les chaînes)."""
+    if not filters:
+        return chunks
+
+    def matches(chunk: dict) -> bool:
+        for key, wanted in filters.items():
+            value = chunk.get(key)
+            if isinstance(wanted, str) and isinstance(value, str):
+                if value.casefold() != wanted.casefold():
+                    return False
+            elif value != wanted:
+                return False
+        return True
+
+    return [c for c in chunks if matches(c)]
+
+
+class RagService:
+    def __init__(self, retriever: Retriever, llm: LLMClient, session_factory: async_sessionmaker[AsyncSession]):
+        self.retriever = retriever
+        self.llm = llm
+        self.session_factory = session_factory
+
+    async def event_generator(self, payload: QueryRequest) -> AsyncIterator[StreamChunkDTO]:
+        start = time.perf_counter()
+        asked_at = utcnow()
+        parts: list[str] = []
+        ttft_ms: float | None = None
+
+        try:
+            # 1) Statut : le client sait immédiatement que la recherche a démarré.
+            yield StreamChunkDTO(type="status", message="Recherche hybride (dense + BM25) dans le corpus OWASP…")
+
+            # 2) Recherche (appel bloquant déporté dans un thread par le retriever).
+            fetch = min(payload.top_k * 5, 100) if payload.filters else payload.top_k
+            chunks = apply_filters(await self.retriever.search(payload.prompt, fetch), payload.filters)
+            chunks = chunks[: payload.top_k]
+            citations = [chunk_to_citation(c) for c in chunks]
+
+            # 3) Sources : envoyées AVANT la génération pour que l'interface les affiche tout de suite.
+            yield StreamChunkDTO(type="sources", citations=citations)
+
+            # 4) Génération en streaming, ou abstention si le corpus ne contient rien.
+            if not chunks:
+                ttft_ms = round((time.perf_counter() - start) * 1000, 2)
+                parts.append(ABSTENTION_MESSAGE)
+                yield StreamChunkDTO(type="token", content=ABSTENTION_MESSAGE)
+            else:
+                yield StreamChunkDTO(type="status", message="Génération de la réponse…")
+                async for token in self.llm.stream(payload.prompt, chunks):
+                    if ttft_ms is None:
+                        ttft_ms = round((time.perf_counter() - start) * 1000, 2)
+                    parts.append(token)
+                    yield StreamChunkDTO(type="token", content=token)
+
+            total_ms = round((time.perf_counter() - start) * 1000, 2)
+
+            # 5) Persistance : transaction courte ouverte APRÈS le streaming (aucune connexion SQL
+            #    n'est gardée pendant la génération). Un échec d'écriture ne casse pas la réponse.
+            try:
+                async with self.session_factory() as session:
+                    await save_exchange(
+                        session,
+                        session_id=payload.session_id,
+                        prompt=payload.prompt,
+                        answer="".join(parts),
+                        citations=citations,
+                        asked_at=asked_at,
+                        latency_ms=total_ms,
+                        ttft_ms=ttft_ms,
+                    )
+            except Exception:
+                logger.exception("Échec de la persistance de l'échange (session %s)", payload.session_id)
+
+            # 6) Fin du flux.
+            yield StreamChunkDTO(
+                type="done", session_id=payload.session_id, total_latency_ms=total_ms, ttft_ms=ttft_ms
+            )
+
+        except asyncio.CancelledError:
+            # Le client a fermé la connexion (Ctrl+C de curl, onglet fermé) : on libère tout et on propage.
+            logger.info("Flux annulé par le client (session %s)", payload.session_id)
+            raise
+        except AppError as exc:
+            yield StreamChunkDTO(type="error", message=exc.message)
+        except Exception:
+            logger.exception("Erreur inattendue pendant le streaming")
+            yield StreamChunkDTO(type="error", message="Une erreur interne est survenue.")
