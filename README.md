@@ -196,3 +196,8 @@ Encadrant : Haithem Ghazouani.
 
 - Une branche par fonctionnalité (`feat/...`), fusion dans `main` après relecture.
 - Messages de commit au format Conventional Commits : `feat:`, `fix:`, `docs:`.
+## API FastAPI & Streaming SSE (Séance 4)
+
+- **Endpoints** : `GET /health`, `POST /api/v1/chat/sync`, `POST /api/v1/chat/stream` (`text/event-stream`), `GET /api/v1/history` (`limit`, `offset`, `session_id`)
+- **Événements SSE** : `status` → `sources` → `token` → `done` (avec `total_latency_ms` et `ttft_ms`)
+- **Erreurs** : validation Pydantic v2 (`422`) et erreurs internes normalisées (`500`) sans stack trace brute
