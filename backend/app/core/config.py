@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     openai_api_key: str | None = None
     mistral_api_key: str | None = None
     llm_timeout_s: float = 60.0
+    # Prix en USD pour 1000 tokens (0 pour un modèle local) : sert au coût estimé dans audit_logs.
+    llm_usd_per_1k_input: float = 0.0
+    llm_usd_per_1k_output: float = 0.0
 
     @field_validator("database_url")
     @classmethod

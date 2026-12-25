@@ -4,6 +4,7 @@ import asyncio
 
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import func, select, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sse_starlette.sse import EventSourceResponse
 
@@ -122,6 +123,7 @@ async def chat_sync(payload: QueryRequest, rag: RagService = Depends(get_rag_ser
     response_model=HistoryResponse,
     tags=["Historique"],
     summary="Historique paginé des messages",
+    responses={503: {"model": ErrorResponse}},
 )
 async def history(
     limit: int = Query(10, ge=1, le=100, description="Taille de la page."),
@@ -130,14 +132,17 @@ async def history(
     db: AsyncSession = Depends(get_db_session),
 ):
     filters = [ChatMessageModel.session_id == session_id] if session_id else []
-    total = await db.scalar(select(func.count()).select_from(ChatMessageModel).where(*filters))
-    rows = await db.scalars(
-        select(ChatMessageModel)
-        .where(*filters)
-        .order_by(ChatMessageModel.created_at.desc())
-        .limit(limit)
-        .offset(offset)
-    )
+    try:
+        total = await db.scalar(select(func.count()).select_from(ChatMessageModel).where(*filters))
+        rows = await db.scalars(
+            select(ChatMessageModel)
+            .where(*filters)
+            .order_by(ChatMessageModel.created_at.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+    except (SQLAlchemyError, OSError) as exc:  # asyncpg lève OSError si PostgreSQL est arrêté
+        raise ServiceUnavailableError("La base de données est indisponible.") from exc
     items = [
         MessageDTO(
             id=m.id,

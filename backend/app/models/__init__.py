@@ -1,3 +1,3 @@
-from .chat import ChatMessageModel, ChatSessionModel
+from .chat import AuditLogModel, ChatMessageModel, ChatSessionModel
 
-__all__ = ["ChatMessageModel", "ChatSessionModel"]
+__all__ = ["AuditLogModel", "ChatMessageModel", "ChatSessionModel"]

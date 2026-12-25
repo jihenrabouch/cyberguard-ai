@@ -37,12 +37,15 @@ async def lifespan(app: FastAPI):
 
     retriever = await build_retriever(settings)
     llm = build_llm(settings)
-    app.state.rag = RagService(retriever, llm, AsyncSessionLocal)
+    app.state.rag = RagService(
+        retriever, llm, AsyncSessionLocal, settings.llm_usd_per_1k_input, settings.llm_usd_per_1k_output
+    )
     logger.info("API prête.")
 
     yield  # <- l'application sert les requêtes
 
     logger.info("Arrêt de CyberGuard AI…")
+    await app.state.rag.drain()  # termine les écritures encore en cours
     await llm.aclose()
     await engine.dispose()  # ferme le pool de connexions : aucune fuite
 
