@@ -1,4 +1,5 @@
 """Persistance asynchrone des échanges (SQLAlchemy 2.0 + asyncpg)."""
+
 from datetime import datetime
 
 from sqlalchemy.exc import IntegrityError

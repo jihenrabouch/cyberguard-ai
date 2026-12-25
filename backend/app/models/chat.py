@@ -3,7 +3,8 @@
 Objectif : persister l'historique des conversations et les sources citées.
   chat_sessions 1 --- N chat_messages  (un échange = 1 message 'user' + 1 message 'assistant')
 """
-from datetime import datetime, timezone
+
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from sqlalchemy import JSON, DateTime, Float, ForeignKey, String, Text
@@ -17,7 +18,7 @@ JSONType = JSON().with_variant(JSONB(), "postgresql")
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class ChatSessionModel(Base):
@@ -41,9 +42,7 @@ class ChatMessageModel(Base):
     __tablename__ = "chat_messages"
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: str(uuid4()))
-    session_id: Mapped[str] = mapped_column(
-        String(64), ForeignKey("chat_sessions.id", ondelete="CASCADE"), index=True
-    )
+    session_id: Mapped[str] = mapped_column(String(64), ForeignKey("chat_sessions.id", ondelete="CASCADE"), index=True)
     role: Mapped[str] = mapped_column(String(20))  # 'user' | 'assistant'
     content: Mapped[str] = mapped_column(Text)
     latency_ms: Mapped[float | None] = mapped_column(Float, nullable=True)

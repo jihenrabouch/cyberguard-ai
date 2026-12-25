@@ -3,6 +3,7 @@
 Objectif : ne jamais renvoyer de stack trace Python à l'utilisateur (fuite d'informations) et
 garantir un format d'erreur unique : {"error": {"code": ..., "message": ..., "details": [...]}}.
 """
+
 import logging
 
 from fastapi import FastAPI, Request

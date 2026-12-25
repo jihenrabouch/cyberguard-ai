@@ -3,6 +3,7 @@
 Objectif : ne jamais bloquer l'event loop pendant une requête SQL. Le moteur (`engine`) gère un
 pool de connexions ; chaque requête HTTP obtient sa propre `AsyncSession` via `Depends`.
 """
+
 from collections.abc import AsyncGenerator
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine

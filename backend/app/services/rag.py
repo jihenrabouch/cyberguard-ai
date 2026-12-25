@@ -4,6 +4,7 @@
 au fur et à mesure (status, sources, tokens, done). Le client voit le premier token dès qu'il est produit
 par le LLM, sans attendre la fin de la génération (TTFT faible).
 """
+
 import asyncio
 import logging
 import time
@@ -115,9 +116,7 @@ class RagService:
                 logger.exception("Échec de la persistance de l'échange (session %s)", payload.session_id)
 
             # 6) Fin du flux.
-            yield StreamChunkDTO(
-                type="done", session_id=payload.session_id, total_latency_ms=total_ms, ttft_ms=ttft_ms
-            )
+            yield StreamChunkDTO(type="done", session_id=payload.session_id, total_latency_ms=total_ms, ttft_ms=ttft_ms)
 
         except asyncio.CancelledError:
             # Le client a fermé la connexion (Ctrl+C de curl, onglet fermé) : on libère tout et on propage.

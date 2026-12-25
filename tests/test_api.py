@@ -1,4 +1,5 @@
 """Tests d'intégration de l'API (SQLite en mémoire fichier, retriever et LLM de démo : aucun service externe)."""
+
 import json
 import os
 import tempfile
@@ -43,7 +44,16 @@ def test_query_request_strips_and_defaults():
     assert req.top_k == 5 and len(req.session_id) == 36
 
 
-@pytest.mark.parametrize("bad", [{"prompt": "   "}, {"prompt": "ab"}, {"prompt": "x" * 501}, {"prompt": "valide ?", "top_k": 0}, {"prompt": "valide ?", "extra": 1}])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"prompt": "   "},
+        {"prompt": "ab"},
+        {"prompt": "x" * 501},
+        {"prompt": "valide ?", "top_k": 0},
+        {"prompt": "valide ?", "extra": 1},
+    ],
+)
 def test_query_request_rejects_invalid(bad):
     with pytest.raises(ValidationError):
         QueryRequest(**bad)
@@ -80,7 +90,9 @@ def test_stream_event_sequence_and_persistence(client):
 
 
 def test_stream_abstains_without_sources(client):
-    events = read_events(client, {"prompt": "Quelles sont les obligations de conformité RGPD ?", "session_id": "rgpd-1"})
+    events = read_events(
+        client, {"prompt": "Quelles sont les obligations de conformité RGPD ?", "session_id": "rgpd-1"}
+    )
     assert events[1] == {"type": "sources", "citations": []}
     assert "Je ne trouve pas" in "".join(e.get("content", "") for e in events)
 
@@ -92,8 +104,14 @@ def test_stream_filters(client):
 
 
 def test_sync(client):
-    body = client.post("/api/v1/chat/sync", json={"prompt": "Comment éviter une injection SQL ?", "session_id": "sync-1"}).json()
-    assert body["session_id"] == "sync-1" and body["response"] and body["citations"][0]["title"] == "SQL Injection Prevention"
+    body = client.post(
+        "/api/v1/chat/sync", json={"prompt": "Comment éviter une injection SQL ?", "session_id": "sync-1"}
+    ).json()
+    assert (
+        body["session_id"] == "sync-1"
+        and body["response"]
+        and body["citations"][0]["title"] == "SQL Injection Prevention"
+    )
 
 
 def test_history_pagination(client):

@@ -1,4 +1,5 @@
 """Routes HTTP : /health, /api/v1/chat/stream, /api/v1/chat/sync, /api/v1/history."""
+
 import asyncio
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -47,7 +48,9 @@ async def health(rag: RagService = Depends(get_rag_service), db: AsyncSession = 
         await db.execute(text("SELECT 1"))
         return True
 
-    postgres, qdrant, llm = await asyncio.gather(_probe(probe_db()), _probe(rag.retriever.ping()), _probe(rag.llm.ping()))
+    postgres, qdrant, llm = await asyncio.gather(
+        _probe(probe_db()), _probe(rag.retriever.ping()), _probe(rag.llm.ping())
+    )
     services = {"postgresql": postgres, "qdrant": qdrant, "llm": llm}
     return HealthCheckResponse(
         status="healthy" if all(services.values()) else "degraded", version=APP_VERSION, services=services

@@ -4,6 +4,7 @@ Un seul client suffit pour Ollama, OpenAI, Mistral et vLLM : tous exposent l'API
 `POST {base_url}/chat/completions` avec `"stream": true` (réponse en Server-Sent Events). Le client
 `httpx.AsyncClient` est non bloquant, contrairement à `requests`.
 """
+
 import asyncio
 import json
 import logging
@@ -43,7 +44,7 @@ def _neutralize(text: str) -> str:
 def build_messages(question: str, chunks: list[dict]) -> list[dict]:
     context = "\n".join(
         f'<source id="{i}" titre="{c.get("title", "")}" section="{c.get("section", "")}">\n'
-        f'{_neutralize(c["text"])}\n</source>'
+        f"{_neutralize(c['text'])}\n</source>"
         for i, c in enumerate(chunks, start=1)
     )
     return [
@@ -134,7 +135,9 @@ def build_llm(settings: Settings) -> LLMClient:
         logger.info("LLM : mode démo (réponse extractive).")
         return MockLLM()
     default_url, default_model = PROVIDER_PRESETS[provider]
-    api_key = settings.llm_api_key or {"openai": settings.openai_api_key, "mistral": settings.mistral_api_key}.get(provider)
+    api_key = settings.llm_api_key or {"openai": settings.openai_api_key, "mistral": settings.mistral_api_key}.get(
+        provider
+    )
     logger.info("LLM : %s (%s)", provider, settings.llm_model or default_model)
     return OpenAICompatibleLLM(
         base_url=settings.llm_base_url or default_url,

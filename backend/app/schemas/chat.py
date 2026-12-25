@@ -3,7 +3,8 @@
 Objectif : toute donnée qui entre ou sort de l'API est typée et contrainte. Une requête invalide est
 rejetée automatiquement (HTTP 422) et la documentation OpenAPI (/docs) est générée à partir de ces modèles.
 """
-from datetime import datetime, timezone
+
+from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import uuid4
 
@@ -11,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 # --------------------------------------------------------------------------------------
@@ -30,7 +31,7 @@ class QueryRequest(BaseModel):
         min_length=1,
         max_length=64,
         pattern=r"^[A-Za-z0-9_-]+$",
-        description="Identifiant de la conversation (UUID généré si absent ; une chaîne simple comme 'test-123' est acceptée).",
+        description="Identifiant de la conversation (UUID généré si absent ; 'test-123' est accepté).",
         examples=["3f2b8c1e-5d7a-4c11-9b0e-0a1b2c3d4e5f"],
     )
     prompt: str = Field(
@@ -43,7 +44,7 @@ class QueryRequest(BaseModel):
     top_k: int = Field(default=5, ge=1, le=20, description="Nombre de passages injectés dans le contexte du LLM.")
     filters: dict[str, str | int | float | bool] | None = Field(
         default=None,
-        description="Filtres sur les métadonnées des chunks (égalité), ex. {\"title\": \"Authentication\"}.",
+        description='Filtres sur les métadonnées des chunks (égalité), ex. {"title": "Authentication"}.',
         examples=[{"title": "Password Storage"}],
     )
 

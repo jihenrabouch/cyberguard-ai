@@ -5,6 +5,7 @@ Contrat d'entrée (fichier JSONL, un chunk par ligne, produit par l'ingestion) :
      "text": "...", "title": "Authentication", "section": "Password Storage",
      "url": "https://cheatsheetseries.owasp.org/...", "source_file": "Authentication_Cheat_Sheet.md"}
 """
+
 import json
 import pickle
 import re
@@ -29,6 +30,7 @@ class BgeM3Embedder:
 
     def __init__(self, model_name=EMBED_MODEL):
         from sentence_transformers import SentenceTransformer
+
         self.model = SentenceTransformer(model_name)
 
     def __call__(self, texts):
@@ -38,13 +40,14 @@ class BgeM3Embedder:
 
 def build_dense_index(client, chunks, embed, collection=COLLECTION, size=VECTOR_SIZE, batch=32):
     from qdrant_client.models import Distance, PointStruct, VectorParams
+
     if client.collection_exists(collection):
         client.delete_collection(collection)
     client.create_collection(collection, vectors_config=VectorParams(size=size, distance=Distance.COSINE))
     for i in range(0, len(chunks), batch):
-        part = chunks[i:i + batch]
+        part = chunks[i : i + batch]
         vecs = embed([c["text"] for c in part])
-        points = [PointStruct(id=i + j, vector=v, payload=c) for j, (c, v) in enumerate(zip(part, vecs))]
+        points = [PointStruct(id=i + j, vector=v, payload=c) for j, (c, v) in enumerate(zip(part, vecs, strict=True))]
         client.upsert(collection, points=points)
     return client.count(collection).count
 
@@ -52,6 +55,7 @@ def build_dense_index(client, chunks, embed, collection=COLLECTION, size=VECTOR_
 class BM25Index:
     def __init__(self, chunks):
         from rank_bm25 import BM25Okapi
+
         self.chunks = chunks
         self.bm25 = BM25Okapi([tokenize(c["text"]) for c in chunks])
 

@@ -3,6 +3,7 @@
 Usage (Qdrant lancé, index déjà construit avec scripts/index_chunks.py) :
     python scripts/eval_retrieval.py --questions data/eval/questions.jsonl
 """
+
 import argparse
 import json
 import sys
@@ -36,7 +37,7 @@ systems = {
 report = {name: evaluate(fn, questions, counts, k=args.k) for name, fn in systems.items()}
 
 k = args.k
-print(f"{'Système':32} {'N':>4} {'Recall@'+str(k):>10} {'NDCG@'+str(k):>9}")
+print(f"{'Système':32} {'N':>4} {'Recall@' + str(k):>10} {'NDCG@' + str(k):>9}")
 for name, r in report.items():
     print(f"{name:32} {r['n']:>4} {r[f'recall@{k}']:>10.3f} {r[f'ndcg@{k}']:>9.3f}")
 for name, r in report.items():

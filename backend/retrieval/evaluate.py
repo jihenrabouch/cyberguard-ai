@@ -11,6 +11,7 @@ Format du jeu de questions (JSONL, une question par ligne) :
 Pertinence : un chunk est pertinent si son `source_file` figure dans `expected_files`
 (annotation au niveau de la fiche, plus grossière qu'au niveau de la section).
 """
+
 import json
 import math
 from collections import Counter

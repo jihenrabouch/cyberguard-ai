@@ -3,6 +3,7 @@
 Lancer depuis la RACINE du dépôt :
     uvicorn backend.app.main:app --reload --port 8000
 """
+
 import logging
 from contextlib import asynccontextmanager
 

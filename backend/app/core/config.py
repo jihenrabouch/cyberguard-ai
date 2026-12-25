@@ -4,6 +4,7 @@ Objectif : lire toute la configuration depuis les variables d'environnement / le
 (jamais de secret dans le code), avec des valeurs par défaut qui fonctionnent en local avec
 le `docker-compose.yml` du dépôt.
 """
+
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal

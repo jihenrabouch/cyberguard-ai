@@ -4,6 +4,7 @@ Le moteur `backend/retrieval/hybrid.py` est synchrone (Qdrant, embeddings, BM25)
 dans une coroutine bloquerait l'event loop et gèlerait toutes les autres requêtes. Solution :
 `asyncio.to_thread(...)` exécute l'appel bloquant dans un thread pendant que la boucle continue de servir.
 """
+
 import asyncio
 import logging
 import re
@@ -123,15 +124,59 @@ _DEMO_CHUNKS = [
         "section": "Stockage des secrets",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html",
         "source_file": "Secrets_Management_Cheat_Sheet.md",
-        "text": "Les secrets (clés d'API, mots de passe de base de données) ne doivent jamais être versionnés dans Git. "
+        "text": "Les secrets (clés d'API, mots de passe de base de données) ne doivent jamais "
+        "être versionnés dans Git. "
         "Centralisez-les dans un gestionnaire de secrets, faites-les tourner régulièrement et limitez leurs droits.",
     },
 ]
 
 _STOPWORDS = {
-    "le", "la", "les", "un", "une", "des", "de", "du", "et", "en", "au", "aux", "est", "sont", "que", "qui",
-    "quoi", "quel", "quelle", "quels", "quelles", "pour", "par", "sur", "dans", "ce", "ces", "se", "sa", "son",
-    "comment", "faut", "il", "elle", "on", "ne", "pas", "plus", "avec", "the", "a", "an", "of", "to", "is", "are",
+    "le",
+    "la",
+    "les",
+    "un",
+    "une",
+    "des",
+    "de",
+    "du",
+    "et",
+    "en",
+    "au",
+    "aux",
+    "est",
+    "sont",
+    "que",
+    "qui",
+    "quoi",
+    "quel",
+    "quelle",
+    "quels",
+    "quelles",
+    "pour",
+    "par",
+    "sur",
+    "dans",
+    "ce",
+    "ces",
+    "se",
+    "sa",
+    "son",
+    "comment",
+    "faut",
+    "il",
+    "elle",
+    "on",
+    "ne",
+    "pas",
+    "plus",
+    "avec",
+    "the",
+    "a",
+    "an",
+    "of",
+    "to",
+    "is",
+    "are",
 }
 
 

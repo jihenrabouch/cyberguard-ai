@@ -1,4 +1,5 @@
 """Tests unitaires des services : client LLM en streaming et adaptateur asynchrone de recherche hybride."""
+
 import asyncio
 import hashlib
 import json
@@ -15,10 +16,22 @@ from backend.app.services.llm import OpenAICompatibleLLM, build_messages  # noqa
 from backend.app.services.retrieval import HybridRetriever  # noqa: E402
 
 CHUNKS = [
-    {"chunk_id": "a-1", "title": "Password Storage", "section": "Hash", "url": "u", "source_file": "a.md",
-     "text": "Use Argon2id to hash passwords with a unique salt."},
-    {"chunk_id": "b-1", "title": "Sessions", "section": "Cookies", "url": "u", "source_file": "b.md",
-     "text": "Session cookies need the Secure and HttpOnly attributes."},
+    {
+        "chunk_id": "a-1",
+        "title": "Password Storage",
+        "section": "Hash",
+        "url": "u",
+        "source_file": "a.md",
+        "text": "Use Argon2id to hash passwords with a unique salt.",
+    },
+    {
+        "chunk_id": "b-1",
+        "title": "Sessions",
+        "section": "Cookies",
+        "url": "u",
+        "source_file": "b.md",
+        "text": "Session cookies need the Secure and HttpOnly attributes.",
+    },
 ]
 
 
