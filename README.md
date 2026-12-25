@@ -201,3 +201,9 @@ Encadrant : Haithem Ghazouani.
 - **Endpoints** : `GET /health`, `POST /api/v1/chat/sync`, `POST /api/v1/chat/stream` (`text/event-stream`), `GET /api/v1/history` (`limit`, `offset`, `session_id`)
 - **Événements SSE** : `status` → `sources` → `token` → `done` (avec `total_latency_ms` et `ttft_ms`)
 - **Erreurs** : validation Pydantic v2 (`422`) et erreurs internes normalisées (`500`) sans stack trace brute
+
+## Frontend (Séance 5)
+`cd frontend && npm install && npm run dev`
+![Accueil](docs/screenshots/accueil.png)
+![Streaming](docs/screenshots/streaming.png)
+![Drawer des sources](docs/screenshots/source.png)

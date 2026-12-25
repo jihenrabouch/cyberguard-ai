@@ -254,3 +254,8 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Next.js
+.next/
+!.env.local.example
+*.tsbuildinfo
