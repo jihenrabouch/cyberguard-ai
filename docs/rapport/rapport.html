@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>CyberGuard AI — Rapport final de projet</title>
+<style>
+  :root { --navy:#0b1437; --blue:#1d4ed8; --cyan:#0891b2; --line:#d5dbe7; --soft:#f3f6fb; --ink:#1b2333; --mut:#5a6478; }
+  * { box-sizing:border-box; }
+  body { font:10.5pt/1.5 Calibri, Arial, sans-serif; color:var(--ink); margin:0; }
+  h1 { font-size:19pt; color:var(--navy); margin:24pt 0 8pt; break-after:avoid; line-height:1.2; }
+  h2 { font-size:13pt; color:var(--blue); margin:16pt 0 5pt; break-after:avoid; }
+  p { margin:0 0 7pt; orphans:3; widows:3; } ul,ol { margin:0 0 8pt; padding-left:16pt; } li { margin-bottom:3pt; }
+  table { width:100%; border-collapse:collapse; margin:6pt 0 10pt; font-size:9.5pt; break-inside:avoid; }
+  th { background:var(--navy); color:#fff; text-align:left; font-weight:600; padding:5pt 7pt; }
+  td { padding:4.5pt 7pt; border-bottom:1px solid var(--line); vertical-align:top; }
+  td.n, th.n { text-align:center; white-space:nowrap; }
+  .ok { color:#047857; font-weight:600; } .ko { color:#b91c1c; font-weight:600; }
+  code { font:9pt Consolas, monospace; background:var(--soft); padding:0 3px; border-radius:3px; }
+  .cap { font-size:9pt; color:var(--mut); margin:-4pt 0 12pt; }
+  figure { margin:8pt 0 12pt; break-inside:avoid; } figure img { width:88%; margin:0 auto; border:1px solid var(--line); border-radius:5px; display:block; }
+  figcaption { text-align:center; font-size:9pt; color:var(--mut); margin-top:4pt; }
+  .note { background:var(--soft); border-radius:6px; padding:8pt 11pt; margin:8pt 0 11pt; break-inside:avoid; }
+  .note p:last-child { margin:0; }
+  .cover { height:240mm; background:var(--navy); color:#fff; border-radius:8px; padding:30mm 18mm 16mm; display:flex; flex-direction:column; }
+  .cover .t { font-size:40pt; font-weight:700; line-height:1.05; margin:0; }
+  .cover .s { font-size:16pt; color:#a5d8ff; margin:10pt 0 0; line-height:1.35; }
+  .cover dl { margin:auto 0 0; display:grid; grid-template-columns:34mm 1fr; gap:6pt 0; font-size:11.5pt; }
+  .cover dt { color:#8fb4d9; } .cover dd { margin:0; }
+  .toc { columns:1; list-style:none; padding:0; font-size:11.5pt; } .toc li { padding:5pt 0; border-bottom:1px solid var(--line); margin:0; }
+  .toc a { color:var(--ink); text-decoration:none; }
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:8pt; margin:8pt 0 12pt; }
+  .kpi { background:var(--soft); border-radius:6px; padding:9pt; } .kpi b { display:block; font-size:19pt; color:var(--blue); line-height:1.1; } .kpi span { font-size:9pt; color:var(--mut); }
+  .flow { display:grid; gap:6pt; margin:8pt 0 4pt; break-inside:avoid; }
+  .row { display:flex; gap:16pt; justify-content:center; position:relative; }
+  .box { flex:1; max-width:62mm; background:#fff; border:1.2px solid #9db2d6; border-radius:6px; padding:5pt 8pt; text-align:center; font-size:9.5pt; line-height:1.3; }
+  .box b { display:block; color:var(--navy); } .box.k { background:var(--navy); color:#d8e6ff; border-color:var(--navy); } .box.k b { color:#fff; }
+  .arr { text-align:center; color:#6b7fa8; line-height:.8; font-size:11pt; }
+  .bar { display:grid; grid-template-columns:48mm 1fr 22mm; align-items:center; gap:7pt; margin:4pt 0; font-size:9.5pt; }
+  .bar i { display:block; height:11pt; background:var(--cyan); border-radius:2px; min-width:1.5pt; } .bar i.h { background:#d97706; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <p class="t">CyberGuard AI</p>
+  <p class="s">Assistant RAG de recherche documentaire<br>en sécurité des applications web</p>
+  <dl>
+    <dt>Document</dt><dd>Rapport final de projet</dd>
+    <dt>Cadre</dt><dd>Projet fédérateur « IA &amp; Big Data BI », Polytech Intl</dd>
+    <dt>Équipe</dt><dd>Hela Kchouk<br>Yassmine Nouira<br>Jihen Ben Rabouche</dd>
+    <dt>Encadrant</dt><dd>Haithem Ghazouani</dd>
+    <dt>Dépôt</dt><dd>github.com/jihenrabouch/cyberguard-ai</dd>
+    <dt>Date</dt><dd>26 décembre 2026</dd>
+  </dl>
+</section>
+
+<h1 id="r" style="break-before:page;margin-top:0">Résumé</h1>
+<p>Les bonnes pratiques de sécurité web sont dispersées dans de nombreux guides techniques. Un développeur junior perd du temps à les chercher, et un modèle de langage utilisé seul peut inventer une recommandation sans donner de source.</p>
+<p>CyberGuard AI répond à des questions en français ou en anglais à partir de 20 guides OWASP. Il combine recherche sémantique, recherche lexicale et reranking, puis fait rédiger la réponse par un modèle local, <code>qwen3.5:4b</code>. Chaque réponse affiche les extraits utilisés. Si le corpus ne contient pas l'information, le système s'abstient.</p>
+<div class="kpis">
+  <div class="kpi"><b>0,97</b><span>Faithfulness Ragas<br>(objectif 0,85)</span></div>
+  <div class="kpi"><b>1,00</b><span>Recall@5, 14 questions<br>(objectif 0,85)</span></div>
+  <div class="kpi"><b>1,46 s</b><span>avant le premier mot<br>(objectif 1 s, non atteint)</span></div>
+  <div class="kpi"><b>344 Mo</b><span>image backend<br>(limite 350 Mo)</span></div>
+</div>
+<p>Trois limites encadrent ces résultats : le juge Ragas est le même modèle que le générateur, l'évaluation porte sur 17 questions, et les manifestes Kubernetes n'ont pas été déployés sur un cluster.</p>
+
+<h2>Sommaire</h2>
+<ul class="toc">
+  <li><a href="#s1">1. Contexte et besoin</a></li>
+  <li><a href="#s2">2. Données et ingestion</a></li>
+  <li><a href="#s3">3. Moteur de recherche hybride</a></li>
+  <li><a href="#s4">4. Génération et garde-fous</a></li>
+  <li><a href="#s5">5. API et interface</a></li>
+  <li><a href="#s6">6. Évaluation MLOps</a></li>
+  <li><a href="#s7">7. Qualité logicielle et déploiement</a></li>
+  <li><a href="#s8">8. Organisation du projet</a></li>
+  <li><a href="#s9">9. Limites et perspectives</a></li>
+</ul>
+
+<h1 id="s1" style="break-before:page;margin-top:0">1. Contexte et besoin</h1>
+<h2>Problème</h2>
+<p>L'utilisateur visé est un étudiant ou un développeur junior qui doit, par exemple, stocker des mots de passe ou sécuriser une session. Trois solutions existent, chacune avec une limite :</p>
+<table>
+  <tr><th style="width:34%">Solution</th><th>Limite</th></tr>
+  <tr><td>Lire les guides</td><td>Long : il faut savoir quel guide ouvrir et parcourir de longs documents.</td></tr>
+  <tr><td>Recherche par mots-clés</td><td>Manque les passages formulés autrement, ou écrits dans une autre langue.</td></tr>
+  <tr><td>LLM seul</td><td>Répond avec assurance, mais sans source, et peut se tromper.</td></tr>
+</table>
+<h2>Réponse apportée</h2>
+<p>Le RAG (<i>Retrieval-Augmented Generation</i>) cherche d'abord les passages utiles, puis demande au modèle de rédiger une réponse à partir de ces seuls passages. L'utilisateur peut ouvrir chaque extrait et vérifier.</p>
+<h2>Périmètre</h2>
+<p>Le projet est pédagogique et défensif. Il ne réalise ni scan, ni test d'intrusion, et ne remplace pas un audit de sécurité.</p>
+<h2>Objectifs fixés au cadrage</h2>
+<table>
+  <tr><th>Dimension</th><th>Métrique</th><th class="n">Objectif</th></tr>
+  <tr><td>Recherche</td><td>Recall@5 et NDCG@5</td><td class="n">≥ 0,85 et ≥ 0,70</td></tr>
+  <tr><td>Fidélité de la réponse</td><td>Ragas Faithfulness</td><td class="n">≥ 0,85</td></tr>
+  <tr><td>Pertinence de la réponse</td><td>Ragas Answer Relevance</td><td class="n">≥ 0,80</td></tr>
+  <tr><td>Couverture du contexte</td><td>Ragas Context Recall</td><td class="n">≥ 0,80</td></tr>
+  <tr><td>Refus hors corpus</td><td>Taux d'abstention correcte</td><td class="n">≥ 90 %</td></tr>
+</table>
+
+<h1 id="s2">2. Données et ingestion</h1>
+<h2>Corpus</h2>
+<p>Le corpus compte 20 guides de l'<i>OWASP Cheat Sheet Series</i>, au format Markdown et en anglais : authentification, injection SQL, XSS, sessions, secrets, journalisation, etc. Il est publié sous licence CC BY-SA 4.0 ; les attributions sont conservées dans le dépôt. Il ne contient aucune donnée personnelle.</p>
+<h2>Découpage</h2>
+<p>Un modèle d'embedding représente mieux un passage court et homogène qu'un document entier. Les guides sont donc découpés en <b>975 passages</b> (<i>chunks</i>) selon ces règles :</p>
+<ul>
+  <li>le découpage suit les sections Markdown et ignore les faux titres situés dans les blocs de code ;</li>
+  <li>un passage contient au maximum 900 caractères, plus son titre ;</li>
+  <li>chaque passage commence par « Titre &gt; Section », ce qui le rend compréhensible seul ;</li>
+  <li>chaque passage garde son guide, sa section et son lien, pour l'affichage des sources.</li>
+</ul>
+<h2>Indexation</h2>
+<table>
+  <tr><th>Index</th><th>Technologie</th><th>Contenu</th></tr>
+  <tr><td>Dense</td><td>Qdrant v1.10.1, distance cosinus</td><td>Un vecteur <code>bge-m3</code> de 1024 dimensions par passage</td></tr>
+  <tr><td>Lexical</td><td>BM25 en mémoire</td><td>Les mots de chaque passage</td></tr>
+</table>
+<p>L'index BM25 est reconstruit à partir des passages stockés dans Qdrant : les deux recherches portent ainsi sur le même contenu. Un contrôle vérifie que le nombre de points indexés est égal au nombre de passages. L'indexation complète a pris 97 secondes sur la machine de test.</p>
+
+<h1 id="s3">3. Moteur de recherche hybride</h1>
+<div class="flow">
+  <div class="row"><div class="box"><b>Question</b>français ou anglais</div></div><div class="arr">↓</div>
+  <div class="row"><div class="box"><b>Traduction vers l'anglais</b>seulement si la question est en français</div></div><div class="arr">↓</div>
+  <div class="row"><div class="box"><b>Recherche dense</b>bge-m3 + Qdrant, 20 candidats</div><div class="box"><b>Recherche lexicale</b>BM25, 20 candidats</div></div><div class="arr">↓</div>
+  <div class="row"><div class="box"><b>Fusion RRF</b>10 candidats conservés</div></div><div class="arr">↓</div>
+  <div class="row"><div class="box"><b>Cross-Encoder</b>5 passages conservés, avec un score</div></div><div class="arr">↓</div>
+  <div class="row"><div class="box k"><b>Score ≥ 0,01 : réponse</b>qwen3.5:4b, avec citations</div><div class="box"><b>Score &lt; 0,01 : abstention</b>le LLM n'est pas appelé</div></div>
+</div>
+<p class="cap" style="margin-top:4pt">Figure 1. Parcours d'une question.</p>
+<h2>Pourquoi deux recherches ?</h2>
+<p>La recherche dense compare le sens : elle rapproche « protéger un mot de passe » et « password hashing ». BM25 compare les mots exacts : il est précis sur « Argon2id » ou « HSTS ». Leurs erreurs sont différentes, donc elles se complètent.</p>
+<h2>Fusion RRF</h2>
+<p>Les scores dense et BM25 n'ont pas la même échelle. <i>Reciprocal Rank Fusion</i> n'utilise que les rangs :</p>
+<div class="note"><p style="text-align:center;font-size:12pt">score(passage) = Σ 1 / (60 + rang dans chaque classement)</p></div>
+<p>Un passage classé 2<sup>e</sup> et 3<sup>e</sup> obtient 0,0320. Un passage 1<sup>er</sup> dans un seul classement obtient 0,0164. La fusion favorise donc les passages trouvés par les deux méthodes.</p>
+<h2>Cross-Encoder</h2>
+<p>La recherche dense encode la question et le passage séparément. Le Cross-Encoder <code>bge-reranker-base</code> les lit ensemble, ce qui est plus précis mais plus lent. Il n'est donc appliqué qu'aux 10 meilleurs candidats. Il est converti au format ONNX et quantifié sur 8 bits, ce qui évite d'installer PyTorch dans l'image.</p>
+<h2>Questions en français</h2>
+<p>Le Cross-Encoder est entraîné sur l'anglais et le chinois : il notait entre 0,0001 et 0,17 des passages pourtant corrects pour des questions françaises. La question est donc traduite en anglais pour la recherche. Les scores passent alors entre 0,75 et 0,99. Le modèle reçoit toujours la question d'origine et répond en français.</p>
+
+<h1 id="s4">4. Génération et garde-fous</h1>
+<h2>Un modèle local</h2>
+<p>La première version utilisait l'API Gemini. Les quotas de l'offre gratuite n'avaient permis d'évaluer que 3 questions sur 14. Le système livré utilise un modèle exécuté sur la machine par Ollama : aucune clé, aucun quota, et aucune question envoyée à un service extérieur.</p>
+<h2>Choix du modèle</h2>
+<p>Deux modèles ont répondu aux mêmes questions. Leurs réponses ont été notées par le même juge, <code>qwen3.5:4b</code>.</p>
+<table>
+  <tr><th>Critère</th><th class="n">qwen2.5:3b</th><th class="n">qwen3.5:4b</th></tr>
+  <tr><td>Faithfulness</td><td class="n">0,94</td><td class="n">0,97</td></tr>
+  <tr><td>Answer Relevance</td><td class="n">0,87</td><td class="n">0,85</td></tr>
+  <tr><td>Context Recall</td><td class="n">0,87</td><td class="n">0,87</td></tr>
+  <tr><td>Citation d'un extrait inexistant (14 réponses en anglais)</td><td class="n">1</td><td class="n">0</td></tr>
+  <tr><td>Réponse sans aucune citation (6 réponses en français)</td><td class="n">1</td><td class="n">0</td></tr>
+</table>
+<p>Les scores Ragas sont trop proches pour départager les modèles sur 14 questions. Le choix de <code>qwen3.5:4b</code> repose sur la fiabilité des citations et sur la qualité du français : <code>qwen2.5:3b</code> traduisait par exemple « salts » par « salles ». La phase de « réflexion » du modèle est désactivée, car elle portait la durée d'une réponse à environ 45 secondes.</p>
+<h2>Garde-fous</h2>
+<table>
+  <tr><th style="width:30%">Risque</th><th>Mesure</th></tr>
+  <tr><td>Hallucination</td><td>Le prompt limite la réponse aux extraits et demande une citation à la fin de chaque phrase.</td></tr>
+  <tr><td>Question hors sujet</td><td>Abstention si le meilleur score du Cross-Encoder est inférieur à 0,01. Scores mesurés : au moins 0,24 dans le corpus, au plus 0,0004 hors sujet.</td></tr>
+  <tr><td>Injection de prompt</td><td>Les extraits sont balisés et déclarés non fiables ; les balises présentes dans leur texte sont neutralisées. Le risque est réduit, pas supprimé.</td></tr>
+  <tr><td>Fuite de secrets</td><td>Les mots de passe sont dans un fichier <code>.env</code> ignoré par Git.</td></tr>
+</table>
+<p>Le seuil d'abstention a été choisi sur les questions qui servent aussi à le mesurer. Il reste à valider sur un jeu séparé.</p>
+
+<h1 id="s5">5. API et interface</h1>
+<h2>Une API asynchrone</h2>
+<p>Pendant qu'une réponse est générée, le serveur attend surtout le LLM et la base de données. FastAPI utilise cette attente pour servir d'autres requêtes. Les calculs bloquants, comme le Cross-Encoder, sont exécutés dans un thread séparé, et deux recherches au plus tournent en même temps : les suivantes attendent leur tour.</p>
+<table>
+  <tr><th>Méthode</th><th>Endpoint</th><th>Rôle</th></tr>
+  <tr><td>POST</td><td><code>/api/v1/chat/stream</code></td><td>Réponse en streaming SSE</td></tr>
+  <tr><td>POST</td><td><code>/api/v1/chat/sync</code></td><td>Réponse complète en une fois</td></tr>
+  <tr><td>GET</td><td><code>/api/v1/history</code></td><td>Historique paginé et citations</td></tr>
+  <tr><td>GET</td><td><code>/health</code>, <code>/health/ready</code></td><td>Sonde de vie, sonde de disponibilité (503 si un service manque)</td></tr>
+</table>
+<p>Pydantic v2 valide les requêtes : question de 3 à 500 caractères, champs inconnus refusés. Les erreurs ont un format unique, sans détail technique interne.</p>
+<h2>Streaming SSE</h2>
+<p>Le flux va seulement du serveur vers le navigateur. <i>Server-Sent Events</i> suffit donc et reste du HTTP simple, contrairement à WebSocket. Les événements arrivent dans cet ordre : <code>status</code>, <code>sources</code>, <code>token</code>, <code>done</code>. Les sources s'affichent avant la réponse.</p>
+<p>Le bouton Stop ferme la connexion et annule la génération côté serveur. La question et la réponse partielle sont tout de même enregistrées dans PostgreSQL.</p>
+<figure><img src="reponse.png" alt="Réponse de CyberGuard AI avec citations et télémétrie"><figcaption>Figure 2. Réponse en français, avec citations cliquables et télémétrie.</figcaption></figure>
+<figure><img src="source.png" alt="Volet Preuve documentaire"><figcaption>Figure 3. Volet « Preuve documentaire » : extrait exact, guide, section et score du Cross-Encoder.</figcaption></figure>
+
+<h1 id="s6">6. Évaluation MLOps</h1>
+<p>Machine de test : Windows 10, GPU NVIDIA RTX 3060 Laptop (6 Go). Le golden dataset contient 17 questions en anglais : 14 couvertes par le corpus et 3 hors corpus.</p>
+<h2>Qualité de la recherche</h2>
+<table>
+  <tr><th>Questions</th><th>Système</th><th class="n">Recall@5</th><th class="n">Bon guide au rang 1</th><th class="n">NDCG@5</th></tr>
+  <tr><td>14 en anglais</td><td>Dense seul</td><td class="n">1,00</td><td class="n">1,00</td><td class="n">0,91</td></tr>
+  <tr><td></td><td>Dense + BM25 + RRF</td><td class="n">1,00</td><td class="n">1,00</td><td class="n">0,91</td></tr>
+  <tr><td></td><td>+ Cross-Encoder</td><td class="n">1,00</td><td class="n">1,00</td><td class="n"><b>0,93</b></td></tr>
+  <tr><td>6 en français</td><td>+ Cross-Encoder, sans traduction</td><td class="n">1,00</td><td class="n">0,67</td><td class="n">0,78</td></tr>
+  <tr><td></td><td>+ Cross-Encoder, avec traduction</td><td class="n">1,00</td><td class="n">0,83</td><td class="n"><b>0,86</b></td></tr>
+</table>
+<p>La recherche dense seule trouve déjà le bon guide. Sur ces questions, le Cross-Encoder améliore donc peu le classement. Son apport principal est un score de confiance qui rend l'abstention possible. La mesure porte sur le guide, pas sur le passage exact.</p>
+<h2>Scores Ragas</h2>
+<table>
+  <tr><th>Question</th><th class="n">Faithfulness</th><th class="n">Relevance</th><th class="n">Recall</th></tr>
+  <tr><td>g01 — Stockage des mots de passe</td><td class="n">1,00</td><td class="n">0,99</td><td class="n">1,00</td></tr>
+  <tr><td>g02 — Paramètres minimaux d'Argon2id</td><td class="n">1,00</td><td class="n">0,86</td><td class="n">1,00</td></tr>
+  <tr><td>g03 — Différence entre sel et poivre</td><td class="n">1,00</td><td class="n">0,95</td><td class="n">1,00</td></tr>
+  <tr><td>g04 — Protection contre l'injection SQL</td><td class="n">1,00</td><td class="n">0,81</td><td class="n">1,00</td></tr>
+  <tr><td>g05 — Nom de table fourni par l'utilisateur</td><td class="n">—</td><td class="n">0,82</td><td class="n">1,00</td></tr>
+  <tr><td>g06 — En-tête HSTS</td><td class="n">1,00</td><td class="n">0,98</td><td class="n">1,00</td></tr>
+  <tr><td>g07 — Nonce dans une CSP</td><td class="n">1,00</td><td class="n">0,64</td><td class="n">1,00</td></tr>
+  <tr><td>g08 — Directive strict-dynamic</td><td class="n">1,00</td><td class="n">0,97</td><td class="n">1,00</td></tr>
+  <tr><td>g09 — SSRF et liste d'autorisation</td><td class="n">0,75</td><td class="n">0,51</td><td class="n">0,00</td></tr>
+  <tr><td>g10 — Longueur d'un identifiant de session</td><td class="n">1,00</td><td class="n">0,78</td><td class="n">0,67</td></tr>
+  <tr><td>g11 — Validation des fichiers téléversés</td><td class="n">0,89</td><td class="n">0,90</td><td class="n">0,50</td></tr>
+  <tr><td>g12 — Passkeys et hameçonnage</td><td class="n">1,00</td><td class="n">0,96</td><td class="n">1,00</td></tr>
+  <tr><td>g13 — Rotation automatique des secrets</td><td class="n">1,00</td><td class="n">0,80</td><td class="n">1,00</td></tr>
+  <tr><td>g14 — Prévention de l'injection dans les journaux</td><td class="n">1,00</td><td class="n">0,92</td><td class="n">1,00</td></tr>
+  <tr><td><b>Moyenne</b></td><td class="n"><b>0,97</b></td><td class="n"><b>0,85</b></td><td class="n"><b>0,87</b></td></tr>
+  <tr><td>Objectif</td><td class="n">0,85</td><td class="n">0,80</td><td class="n">0,80</td></tr>
+</table>
+<p class="cap">Tableau : 14 questions du corpus. « — » : le juge n'a pas rendu de réponse exploitable ; la valeur est exclue de la moyenne.</p>
+<p>Les trois moyennes dépassent leur objectif, et le système s'est abstenu sur les 3 questions hors corpus.</p>
+<div class="note"><p><b>Comment lire ces scores.</b> Le juge est le même modèle que le générateur : les scores sont indicatifs. Le choix du juge pèse lourd. Les réponses de <code>qwen2.5:3b</code> obtenaient 0,53 en Faithfulness quand ce modèle se jugeait lui-même, et 0,94 avec <code>qwen3.5:4b</code> comme juge. Le premier juge avait donné 0 à une réponse recopiée du corpus.</p></div>
+<p>La question g09, sur la protection contre la SSRF, est le point faible : Context Recall de 0 et pertinence de 0,51.</p>
+<h2>Latence</h2>
+<p>Médianes sur les 14 questions, modèles déjà en mémoire.</p>
+<div style="break-inside:avoid">
+<div class="bar"><span>Encodage de la question</span><i style="width:1.7%"></i><span>17 ms</span></div>
+<div class="bar"><span>Recherche dense (Qdrant)</span><i style="width:.9%"></i><span>9 ms</span></div>
+<div class="bar"><span>BM25 et fusion RRF</span><i style="width:.3%"></i><span>3 ms</span></div>
+<div class="bar"><span>Cross-Encoder (CPU)</span><i class="h" style="width:100%"></i><span>1 001 ms</span></div>
+</div>
+<table>
+  <tr><th>Mesure</th><th class="n">Résultat</th><th class="n">Objectif</th><th class="n">Statut</th></tr>
+  <tr><td>Cross-Encoder</td><td class="n">1 001 ms</td><td class="n">&lt; 150 ms</td><td class="n ko">non atteint</td></tr>
+  <tr><td>Premier mot affiché, via l'API déployée</td><td class="n">1 457 ms</td><td class="n">&lt; 1 000 ms</td><td class="n ko">non atteint</td></tr>
+  <tr><td>Réponse complète, via l'API déployée</td><td class="n">3 476 ms</td><td class="n">—</td><td class="n">—</td></tr>
+</table>
+<p>Le Cross-Encoder représente l'essentiel de l'attente. Nous avons accepté ce coût, car sans lui l'abstention n'est plus fiable. Le total est tout de même passé de 3 956 ms dans la première version (une seule mesure, 20 candidats) à 1 457 ms. Au premier appel, le chargement du modèle a pris jusqu'à 48 secondes ; l'API charge donc les modèles à son démarrage.</p>
+
+<h1 id="s7">7. Qualité logicielle et déploiement</h1>
+<h2>Tests et intégration continue</h2>
+<ul>
+  <li><b>65 tests</b> réussis en 2,5 secondes environ, sans service externe, pour un objectif de 3 secondes.</li>
+  <li>Couverture de <b>91,6 %</b> du backend ; la CI refuse moins de 80 %.</li>
+  <li>GitHub Actions exécute Ruff (style), Mypy (types), puis Pytest. Le workflow est vert sur <code>main</code>.</li>
+  <li>Test de l'API déployée : 19 questions sur 19 réussies, toutes les citations valides.</li>
+</ul>
+<h2>Images Docker</h2>
+<table>
+  <tr><th>Image</th><th class="n">Taille</th><th>Caractéristiques</th></tr>
+  <tr><td>Backend</td><td class="n">344 Mo</td><td>Multi-stage, Python 3.11 slim, utilisateur 10001, sans PyTorch</td></tr>
+  <tr><td>Frontend</td><td class="n">154 Mo</td><td>Multi-stage, Next.js standalone, utilisateur 10001</td></tr>
+</table>
+<h2>Production locale</h2>
+<p><code>docker-compose.prod.yml</code> démarre Qdrant, PostgreSQL, l'API et l'interface. Une tâche <code>bootstrap</code> télécharge le Cross-Encoder et indexe le corpus, puis s'arrête. Chaque service attend que ses dépendances soient prêtes. Les conteneurs applicatifs ont un système de fichiers en lecture seule et aucun privilège système ; les bases de données ne sont pas exposées. Ollama reste sur la machine hôte pour utiliser directement le GPU.</p>
+<h2>Kubernetes</h2>
+<table>
+  <tr><th style="width:30%">Objet</th><th>Rôle</th></tr>
+  <tr><td>Deployment</td><td>API et interface, sans état</td></tr>
+  <tr><td>StatefulSet</td><td>Qdrant, PostgreSQL et Ollama, avec volume persistant</td></tr>
+  <tr><td>Job</td><td>Indexation unique du corpus</td></tr>
+  <tr><td>HorizontalPodAutoscaler</td><td>De 2 à 8 réplicas de l'API, au-delà de 70 % de CPU</td></tr>
+  <tr><td>Ingress NGINX</td><td>Point d'entrée unique, sans mise en tampon pour préserver le streaming</td></tr>
+</table>
+<p>Les 16 ressources sont générées sans erreur par Kustomize. Elles n'ont pas été déployées sur un cluster.</p>
+
+<h1 id="s8">8. Organisation du projet</h1>
+<h2>Rôles</h2>
+<table>
+  <tr><th>Membre</th><th>Rôle</th><th>Contributions visibles dans le dépôt</th></tr>
+  <tr><td>Hela Kchouk</td><td>Lead Data &amp; Frontend</td><td>API FastAPI et streaming SSE, interface Next.js</td></tr>
+  <tr><td>Yassmine Nouira</td><td>Lead Backend, LLM &amp; Évaluation</td><td>Moteur RAG et évaluation Ragas, passage à Qwen, conteneurs et Kubernetes</td></tr>
+  <tr><td>Jihen Ben Rabouche</td><td>Lead RAG &amp; Retrieval</td><td>Cadrage, indexation Qdrant et BM25, tests, CI, persistance</td></tr>
+</table>
+<h2>Déroulé</h2>
+<table>
+  <tr><th style="width:36%">Séance</th><th>Résultat</th></tr>
+  <tr><td>1. Idéation et cadrage</td><td>Fiche de cadrage, backlog MoSCoW, pitch</td></tr>
+  <tr><td>2. Ingestion et base vectorielle</td><td>Corpus, Qdrant, BM25, première recherche hybride</td></tr>
+  <tr><td>3. RAG hybride et MLOps</td><td>Cross-Encoder, golden dataset, première évaluation avec Gemini</td></tr>
+  <tr><td>4. Backend FastAPI</td><td>API asynchrone, SSE, PostgreSQL</td></tr>
+  <tr><td>5. Frontend</td><td>Chat, volet des sources, télémétrie</td></tr>
+  <tr><td>6. Qualité et CI/CD</td><td>Pytest, Ruff, Mypy, GitHub Actions</td></tr>
+  <tr><td>7. Conteneurisation et soutenance</td><td>Docker, Kubernetes, LLM local, nouvelle évaluation</td></tr>
+</table>
+<p>Le travail a suivi une branche par fonctionnalité et des commits au format <i>Conventional Commits</i>. L'assistant de programmation Claude Code a été utilisé pour la séance 7 et pour la préparation de ce rapport ; les commits concernés le mentionnent.</p>
+
+<h1 id="s9">9. Limites et perspectives</h1>
+<table>
+  <tr><th style="width:46%">Limite actuelle</th><th>Suite proposée</th></tr>
+  <tr><td>Le juge Ragas est aussi le générateur</td><td>Utiliser un juge externe plus puissant et vérifier un échantillon à la main</td></tr>
+  <tr><td>17 questions, pour 80 à 120 prévues</td><td>Étendre le golden dataset, avec des questions en français</td></tr>
+  <tr><td>Cross-Encoder à 1 s sur CPU</td><td>L'exécuter sur GPU ou tester un modèle plus petit</td></tr>
+  <tr><td>Contexte insuffisant sur la SSRF (g09)</td><td>Analyser les passages récupérés et ajuster le découpage</td></tr>
+  <tr><td>Kubernetes non déployé</td><td>Valider les manifestes sur un cluster de test</td></tr>
+  <tr><td>Ni authentification, ni limitation de débit</td><td>Les ajouter avant toute ouverture au public</td></tr>
+</table>
+<h2>Passage à l'échelle</h2>
+<p>Avec 10 millions de documents, l'index BM25 en mémoire ne conviendrait plus : il faudrait un moteur comme OpenSearch ou les vecteurs creux de Qdrant. Qdrant devrait être réparti sur plusieurs nœuds avec des vecteurs compressés, et l'ingestion devrait se faire par lots. Avec plus d'utilisateurs, le premier point de saturation serait le GPU qui exécute le LLM.</p>
+<h2>Conclusion</h2>
+<p>CyberGuard AI fonctionne de bout en bout sur une machine locale : il répond en français ou en anglais, montre ses sources et refuse les questions hors sujet. Les objectifs de qualité mesurés sont atteints, avec les réserves indiquées sur le juge et la taille de l'échantillon. La priorité est maintenant de réduire la latence du Cross-Encoder et de renforcer l'évaluation.</p>
+</body>
+</html>
