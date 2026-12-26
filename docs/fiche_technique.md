@@ -156,7 +156,7 @@ Les dates sont celles des commits du dépôt.
 - Déploiement testé sur un cluster local à un nœud (Docker Desktop, Kubernetes 1.30) avec `k8s-local/` : 19 questions sur 19 réussies, premier mot en 1,51 s (médiane), ajout automatique d'un second réplica sous charge, données conservées après recréation des pods.
 - Nouvelle évaluation Ragas, entièrement locale, sur les 17 questions.
 
-**Outils et modèles :** Docker, Docker Compose, Kubernetes, Kustomize, Ollama, `qwen3.5:4b`, `bge-m3`, `onnxruntime`, Ragas. Assistance au développement : Claude Code.
+**Outils et modèles :** Docker, Docker Compose, Kubernetes, Kustomize, Ollama, `qwen3.5:4b`, `bge-m3`, `onnxruntime`, Ragas.
 **Fichiers :** `backend/Dockerfile.backend`, `frontend/Dockerfile.frontend`, `docker-compose.prod.yml`, `k8s/`, `k8s-local/`, `backend/retrieval/reranker.py`, `scripts/build_chunks.py`, `tests/test_seance7.py`
 **Commits :** Yassmine.
 
