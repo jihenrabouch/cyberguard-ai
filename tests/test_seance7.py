@@ -188,7 +188,8 @@ def test_citation_exposes_which_score_it_carries():
 
 async def test_ollama_uses_qwen_at_the_configured_address():
     llm = build_llm(Settings(_env_file=None, llm_provider="ollama", ollama_base_url="http://ollama:11434"))
-    assert llm.model == "qwen2.5:3b" and str(llm._client.base_url) == "http://ollama:11434/v1/"
+    assert llm.model == "qwen3.5:4b" and str(llm._client.base_url) == "http://ollama:11434/v1/"
+    assert llm.extra_body == {"reasoning_effort": "none"}  # pas de phase de réflexion avant le premier token
     await llm.aclose()
 
 

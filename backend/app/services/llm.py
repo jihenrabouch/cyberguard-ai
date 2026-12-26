@@ -40,7 +40,7 @@ FINAL_RULES = {
 }
 
 PROVIDER_PRESETS = {  # (base_url, modèle par défaut)
-    "ollama": ("http://localhost:11434/v1", "qwen2.5:3b"),
+    "ollama": ("http://localhost:11434/v1", "qwen3.5:4b"),
     "openai": ("https://api.openai.com/v1", "gpt-4o-mini"),
     "mistral": ("https://api.mistral.ai/v1", "mistral-small-latest"),
     "vllm": ("http://localhost:8001/v1", "default"),
@@ -91,9 +91,12 @@ class MockLLM:
 
 
 class OpenAICompatibleLLM:
-    def __init__(self, base_url: str, model: str, api_key: str | None, timeout_s: float, transport=None):
+    def __init__(
+        self, base_url: str, model: str, api_key: str | None, timeout_s: float, transport=None, extra_body=None
+    ):
         headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
         self.model = model
+        self.extra_body = extra_body or {}
         self._client = httpx.AsyncClient(
             base_url=base_url.rstrip("/"),
             headers=headers,
@@ -107,6 +110,7 @@ class OpenAICompatibleLLM:
             "messages": build_messages(question, chunks),
             "stream": True,
             "temperature": 0.1,
+            **self.extra_body,
         }
         try:
             async with self._client.stream("POST", "/chat/completions", json=body) as response:
@@ -158,4 +162,6 @@ def build_llm(settings: Settings) -> LLMClient:
         model=settings.llm_model or default_model,
         api_key=api_key,
         timeout_s=settings.llm_timeout_s,
+        # Les modèles Qwen 3.x « réfléchissent » avant de répondre : l'utilisateur attendrait devant un écran vide.
+        extra_body={"reasoning_effort": "none"} if provider == "ollama" else None,
     )

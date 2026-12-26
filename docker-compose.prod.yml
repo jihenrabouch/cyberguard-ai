@@ -3,7 +3,7 @@
 #
 # Prérequis :
 #   1. cp .env.example .env            (puis changer POSTGRES_PASSWORD)
-#   2. Ollama lancé sur la machine     (ollama pull qwen2.5:3b && ollama pull bge-m3)
+#   2. Ollama lancé sur la machine     (ollama pull qwen3.5:4b && ollama pull bge-m3)
 # Ollama reste hors de Docker pour utiliser directement le GPU.
 # Qdrant et PostgreSQL ne sont pas publiés : seuls le frontend et l'API sont accessibles.
 # ==============================================================================
@@ -75,7 +75,7 @@ services:
       QDRANT_URL: http://qdrant:6333
       OLLAMA_BASE_URL: http://host.docker.internal:11434
       LLM_PROVIDER: ollama
-      LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b}
+      LLM_MODEL: ${LLM_MODEL:-qwen3.5:4b}
       CORS_ORIGINS: http://localhost:3000
     volumes: ["./models:/models:ro"]
     depends_on:

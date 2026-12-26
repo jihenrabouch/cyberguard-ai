@@ -83,7 +83,7 @@ class OllamaTranslator:
         "Keep technical terms and acronyms. Do not answer it. Output only the translation."
     )
 
-    def __init__(self, base_url="http://localhost:11434", model="qwen2.5:3b", timeout_s=120.0, transport=None):
+    def __init__(self, base_url="http://localhost:11434", model="qwen3.5:4b", timeout_s=120.0, transport=None):
         self.model = model
         self.client = httpx.Client(base_url=base_url, timeout=timeout_s, transport=transport)
 
@@ -95,6 +95,7 @@ class OllamaTranslator:
             "model": self.model,
             "messages": messages,
             "stream": False,
+            "think": False,
             "options": {"temperature": 0, "num_predict": 200},
         }
         try:

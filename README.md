@@ -42,7 +42,7 @@ flowchart LR
     E --> G
     G --> H[Fusion RRF]
     H --> I[Cross-Encoder<br/>bge-reranker-base ONNX]
-    I --> J[LLM<br/>Qwen 2.5 via Ollama]
+    I --> J[LLM<br/>Qwen 3.5 via Ollama]
     J --> K[Réponse + sources]
     K --> L[Frontend Next.js]
 ```
@@ -58,7 +58,7 @@ flowchart LR
 | Vector store | Qdrant |
 | Recherche lexicale | BM25 |
 | Reranking | BAAI/bge-reranker-base, quantifié int8, exécuté avec onnxruntime |
-| LLM | Qwen 2.5 3B via Ollama (local, sans clé API) ; fournisseur compatible OpenAI configurable |
+| LLM | Qwen 3.5 4B via Ollama (local, sans clé API) ; fournisseur compatible OpenAI configurable |
 | Déploiement | Docker Compose (production locale), manifests Kubernetes |
 
 ## Métriques de qualité visées
@@ -104,7 +104,7 @@ cyberguard-ai/
 Prérequis : Docker et [Ollama](https://ollama.com). Ollama tourne sur la machine hôte pour utiliser le GPU.
 
 ```bash
-ollama pull qwen2.5:3b
+ollama pull qwen3.5:4b
 ollama pull bge-m3
 cp .env.example .env              # puis changer POSTGRES_PASSWORD
 docker compose -f docker-compose.prod.yml up --build -d

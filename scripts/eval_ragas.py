@@ -15,10 +15,10 @@ Exemples (depuis la racine du projet) :
     python scripts/eval_ragas.py                              # les 17 questions
 
 Variable optionnelle :
-    JUDGE_MODEL    modele Ollama JUGE de Ragas (defaut : qwen2.5:3b, le meme que le generateur)
+    JUDGE_MODEL    modele Ollama JUGE de Ragas (defaut : qwen3.5:4b, le meme que le generateur)
 
-Limite a garder en tete : un juge de 3 milliards de parametres est moins fiable qu'un grand modele, et il
-note ici ses propres reponses. Un juge plus gros (ex. qwen2.5:7b) donne des scores plus credibles.
+Limite a garder en tete : un juge de 4 milliards de parametres est moins fiable qu'un grand modele, et il
+note ici ses propres reponses. Un juge plus gros et different donne des scores plus credibles.
 """
 
 import argparse
@@ -77,6 +77,8 @@ def build_judge(engine, judge_model):
         api_key="ollama",  # ignoree par Ollama, mais exigee par le client
         temperature=0,
         timeout=120,
+        # Qwen 3.x : sans la phase de reflexion, qui multiplie la duree d'un jugement
+        extra_body={"reasoning_effort": "none"},
     )
     try:
         llm.invoke("Reply with the single word OK.")
@@ -280,7 +282,7 @@ def main():
     from app.services.rag_engine import RAGEngine
 
     engine = RAGEngine()
-    ragas_llm, ragas_emb = build_judge(engine, os.getenv("JUDGE_MODEL", "qwen2.5:3b"))
+    ragas_llm, ragas_emb = build_judge(engine, os.getenv("JUDGE_MODEL", "qwen3.5:4b"))
     report(
         *run(
             items,
