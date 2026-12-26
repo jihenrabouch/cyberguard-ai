@@ -12,6 +12,7 @@ export interface ChunkCitation {
   chunk_id: string;
   document_id: string;
   score: number;
+  score_type?: "cross_encoder" | "rrf";
   content_snippet: string;
   title?: string;
   section?: string;
@@ -28,8 +29,9 @@ export interface ChatMessage {
   tokenCount?: number;
 }
 
-// Le backend renvoie un score RRF (max 2/61) : on le normalise sur 0..1.
-export const normalizeScore = (s: number): number => (s <= 2 / 61 ? s / (2 / 61) : Math.min(s, 1));
+// Le score du Cross-Encoder est déjà entre 0 et 1 ; un score RRF (max 2/61) est ramené sur 0..1.
+export const normalizeScore = (c: ChunkCitation): number =>
+  Math.min(c.score_type === "cross_encoder" ? c.score : c.score / (2 / 61), 1);
 
 export interface StreamState {
   status: "idle" | "searching" | "reranking" | "streaming" | "done" | "error";

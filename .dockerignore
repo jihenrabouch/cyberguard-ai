@@ -1,0 +1,8 @@
+# Liste blanche : seul ce qui est copié par backend/Dockerfile.backend entre dans le contexte.
+*
+!backend
+!scripts/index_chunks.py
+!scripts/download_reranker.py
+!data/processed/chunks.jsonl
+**/__pycache__
+**/*.pyc

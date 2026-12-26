@@ -233,7 +233,8 @@ dist/
 .vite/
 
 # Data generated during processing
-data/processed/
+data/processed/*
+!data/processed/chunks.jsonl
 data/index/
 *.sqlite
 *.db
@@ -259,3 +260,6 @@ Thumbs.db
 .next/
 !.env.local.example
 *.tsbuildinfo
+
+# Kubernetes
+k8s/secret.env

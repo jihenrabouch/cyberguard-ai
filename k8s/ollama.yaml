@@ -1,0 +1,47 @@
+# LLM (Qwen) et embeddings (BGE-M3). Sur un nœud GPU, ajouter `nvidia.com/gpu: 1` aux limites :
+# sans GPU, la génération fonctionne mais reste lente.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ollama
+spec:
+  selector: { app: ollama }
+  ports: [{ port: 11434 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ollama
+spec:
+  serviceName: ollama
+  selector:
+    matchLabels: { app: ollama }
+  template:
+    metadata:
+      labels: { app: ollama }
+    spec:
+      containers:
+        - name: ollama
+          image: ollama/ollama:0.40.25
+          env:
+            - { name: OLLAMA_KEEP_ALIVE, value: "-1" } # garde les modèles en mémoire
+          ports: [{ containerPort: 11434 }]
+          lifecycle:
+            postStart:
+              exec:
+                command:
+                  - sh
+                  - -c
+                  - until ollama list >/dev/null 2>&1; do sleep 1; done; ollama pull bge-m3 && ollama pull qwen2.5:3b
+          readinessProbe: # prêt seulement quand les deux modèles sont présents
+            exec: { command: [sh, -c, "ollama show bge-m3 && ollama show qwen2.5:3b"] }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: "1", memory: 4Gi }
+            limits: { memory: 6Gi }
+          volumeMounts: [{ name: models, mountPath: /root/.ollama }]
+  volumeClaimTemplates:
+    - metadata: { name: models }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 8Gi } }

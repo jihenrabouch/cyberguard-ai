@@ -1,0 +1,27 @@
+# Déploiement :
+#   cp k8s/secret.env.example k8s/secret.env     (puis changer le mot de passe)
+#   kubectl apply -k k8s/
+#   kubectl -n cyberguard get pods,svc,ingress,hpa
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: cyberguard
+resources:
+  - namespace.yaml
+  - data.yaml
+  - ollama.yaml
+  - backend.yaml
+  - frontend.yaml
+  - ingress.yaml
+configMapGenerator:
+  - name: backend-config
+    literals:
+      - ENVIRONMENT=production
+      - LOG_LEVEL=INFO
+      - QDRANT_URL=http://qdrant:6333
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - LLM_PROVIDER=ollama
+      - LLM_MODEL=qwen2.5:3b
+      - CORS_ORIGINS=http://cyberguard.local
+secretGenerator:
+  - name: postgres-credentials
+    envs: [secret.env]

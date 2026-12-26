@@ -14,25 +14,28 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from qdrant_client import QdrantClient
 
 from backend.retrieval.evaluate import evaluate, load_questions, relevant_counts
-from backend.retrieval.hybrid import BgeM3Embedder, BM25Index, dense_search, hybrid_search, load_chunks
+from backend.retrieval.hybrid import BM25Index, OllamaEmbedder, dense_search, hybrid_search, load_chunks
+from backend.retrieval.reranker import OnnxReranker
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--questions", default="data/eval/questions.jsonl")
 parser.add_argument("--chunks", default="data/processed/chunks.jsonl")
 parser.add_argument("--qdrant-url", default="http://localhost:6333")
-parser.add_argument("--bm25", default="data/processed/bm25.pkl")
+parser.add_argument("--reranker", default="models/bge-reranker-base")
 parser.add_argument("--k", type=int, default=5)
 parser.add_argument("--out", default=None, help="fichier JSON de sortie (optionnel)")
 args = parser.parse_args()
 
-client, embed = QdrantClient(url=args.qdrant_url), BgeM3Embedder()
-bm25 = BM25Index.load(args.bm25)
+client, embed = QdrantClient(url=args.qdrant_url), OllamaEmbedder()
+chunks = load_chunks(args.chunks)
+bm25, reranker = BM25Index(chunks), OnnxReranker(args.reranker)
 questions = load_questions(args.questions)
-counts = relevant_counts(load_chunks(args.chunks))
+counts = relevant_counts(chunks)
 
 systems = {
     "Baseline (dense seul)": lambda q: dense_search(client, embed, q, k=args.k),
     "Hybride (BM25 + dense + RRF)": lambda q: hybrid_search(client, embed, bm25, q, top=args.k),
+    "Hybride + Cross-Encoder": lambda q: hybrid_search(client, embed, bm25, q, top=args.k, reranker=reranker),
 }
 report = {name: evaluate(fn, questions, counts, k=args.k) for name, fn in systems.items()}
 

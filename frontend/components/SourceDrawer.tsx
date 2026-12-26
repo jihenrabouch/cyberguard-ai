@@ -15,7 +15,7 @@ interface SourceDrawerProps {
 export const SourceDrawer: React.FC<SourceDrawerProps> = ({ citation, onClose }) => {
   if (!citation) return null;
 
-  const scorePercent = Math.round(normalizeScore(citation.score) * 100);
+  const scorePercent = Math.round(normalizeScore(citation) * 100);
   const getBadgeColor = (score: number) => {
     if (score >= 0.85) return "bg-emerald-100 text-emerald-800 border-emerald-300";
     if (score >= 0.70) return "bg-amber-100 text-amber-800 border-amber-300";
@@ -47,11 +47,11 @@ export const SourceDrawer: React.FC<SourceDrawerProps> = ({ citation, onClose })
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
-                  Score RRF normalisé
+                  {citation.score_type === "cross_encoder" ? "Score Cross-Encoder" : "Score RRF normalisé"}
                 </span>
                 <span
                   className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getBadgeColor(
-                    normalizeScore(citation.score)
+                    normalizeScore(citation)
                   )}`}
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />

@@ -8,8 +8,9 @@ Exemples (depuis la racine du projet) :
 Avec --questions (JSONL : question, expected_files), le script repere les
 questions "sauvees" : bon document PAS en rang 1 en dense seul, mais en rang 1
 apres RRF + reranker. C'est le cas a montrer pendant l'audit.
-Aucun LLM n'est utilise ici : pas besoin de cle Gemini.
+Aucun LLM n'est utilise ici.
 """
+
 import argparse
 import json
 import sys
@@ -28,7 +29,7 @@ from app.services.rag_engine import RAGEngine  # noqa: E402
 
 def rank_of(hits, expected):
     for i, h in enumerate(hits, 1):
-        if h["source"] in expected:
+        if h["source_file"] in expected:
             return i
     return None
 
@@ -43,14 +44,14 @@ def show_table(res):
         f = final[i] if i < len(final) else None
         print(
             f"{i + 1:<5}| {(d['chunk_id'] if d else '-')[:45]:<46}| "
-            f"{(format(d['score_dense'], '.3f') if d else '-'):<7}| "
+            f"{(format(d['dense_score'], '.3f') if d else '-'):<7}| "
             f"{(f['chunk_id'] if f else '-')[:45]:<46}| "
-            f"{(format(f['score_cross'], '.3f') if f else '-')}"
+            f"{(format(f['rerank_score'], '.3f') if f else '-')}"
         )
     t = res["timings_ms"]
     print(
-        "Latences (ms) : encode %.0f | dense %.0f | bm25 %.0f | rrf %.1f | rerank %.0f | total retrieval %.0f"
-        % (t["encode_ms"], t["dense_ms"], t["sparse_ms"], t["rrf_ms"], t["rerank_ms"], t["retrieval_total_ms"])
+        f"Latences (ms) : encode {t['encode_ms']:.0f} | dense {t['dense_ms']:.0f} | bm25 {t['bm25_ms']:.0f} | "
+        f"rrf {t['rrf_ms']:.1f} | rerank {t['rerank_ms']:.0f} | total retrieval {t['retrieval_total_ms']:.0f}"
     )
 
 
@@ -94,12 +95,21 @@ def main():
         else:
             r_dense = r_final = None
             status = "hors corpus"
-            top = res["final"][0]["score_cross"] if res["final"] else None
+            top = res["final"][0]["rerank_score"] if res["final"] else None
             print(f"Hors corpus : score cross-encoder du rang 1 = {top}")
         summary.append((it.get("id", "-"), r_dense, r_final, status))
-        dump.append({"id": it.get("id"), "question": it["question"], "status": status,
-                     "rank_dense": r_dense, "rank_final": r_final,
-                     "dense_only": res["dense_only"], "final": res["final"], "timings_ms": res["timings_ms"]})
+        dump.append(
+            {
+                "id": it.get("id"),
+                "question": it["question"],
+                "status": status,
+                "rank_dense": r_dense,
+                "rank_final": r_final,
+                "dense_only": res["dense_only"],
+                "final": res["final"],
+                "timings_ms": res["timings_ms"],
+            }
+        )
 
     if len(summary) > 1:
         print("\n=== RESUME ===")

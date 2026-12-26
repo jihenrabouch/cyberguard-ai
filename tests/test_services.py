@@ -41,9 +41,7 @@ def sse(*deltas):
 
 
 def make_llm(handler) -> OpenAICompatibleLLM:
-    llm = OpenAICompatibleLLM("http://llm.test/v1", "m", None, 5)
-    llm._client = httpx.AsyncClient(base_url="http://llm.test/v1", transport=httpx.MockTransport(handler))
-    return llm
+    return OpenAICompatibleLLM("http://llm.test/v1", "m", None, 5, transport=httpx.MockTransport(handler))
 
 
 async def collect(agen):

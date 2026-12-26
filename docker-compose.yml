@@ -10,7 +10,7 @@ services:
   # Base de Donnees Vectorielle Dediee : Qdrant
   # ----------------------------------------------------------------------------
   qdrant:
-    image: qdrant/qdrant:v1.9.0
+    image: qdrant/qdrant:v1.10.1
     container_name: federateur_qdrant_dev
     restart: unless-stopped
     ports:

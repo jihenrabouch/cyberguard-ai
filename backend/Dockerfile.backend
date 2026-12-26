@@ -1,0 +1,48 @@
+# ==============================================================================
+# Image de production du backend FastAPI : multi-stage, < 350 Mo, sans root
+# Contexte de build = racine du dépôt :
+#   docker build -f backend/Dockerfile.backend -t cyberguard-backend .
+# ==============================================================================
+
+# ----------------- STAGE 1 : dépendances -----------------
+FROM python:3.11-slim AS builder
+
+WORKDIR /build
+COPY backend/requirements-prod.txt .
+
+# Toutes les dépendances existent en wheels : aucun compilateur nécessaire.
+# sympy/mpmath ne servent qu'aux outils de conversion d'onnxruntime, jamais à l'inférence.
+RUN pip install --no-cache-dir --no-compile --prefix=/install -r requirements-prod.txt \
+    && rm -rf /install/lib/python3.11/site-packages/sympy* \
+              /install/lib/python3.11/site-packages/mpmath* \
+              /install/lib/python3.11/site-packages/onnxruntime/transformers \
+              /install/lib/python3.11/site-packages/onnxruntime/quantization \
+    && find /install -type d -name tests -prune -exec rm -rf {} +
+# Client Hugging Face : dépendance de tokenizers, inutile ici (le tokenizer est lu depuis un fichier local).
+RUN rm -rf /install/lib/python3.11/site-packages/hf_xet* \
+           /install/lib/python3.11/site-packages/huggingface_hub* \
+           /install/lib/python3.11/site-packages/onnxruntime/tools
+
+# ----------------- STAGE 2 : runtime -----------------
+FROM python:3.11-slim AS runtime
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    RERANKER_PATH=/models/bge-reranker-base
+
+RUN groupadd -g 10001 appuser && useradd -u 10001 -g appuser -M -s /usr/sbin/nologin appuser
+
+WORKDIR /app
+COPY --from=builder /install /usr/local
+# Le code appartient à root : l'utilisateur de l'application peut le lire, pas le modifier.
+COPY . /app
+
+USER 10001:10001
+EXPOSE 8000
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=120s --retries=3 \
+  CMD ["python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health/ready', timeout=4)"]
+
+# Un seul worker : l'API est asynchrone et chaque worker chargerait sa propre copie du reranker.
+# La montée en charge se fait par réplicas (voir k8s/backend.yaml).
+CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000"]

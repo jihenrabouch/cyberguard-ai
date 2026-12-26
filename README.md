@@ -35,31 +35,31 @@ flowchart LR
     A[Corpus OWASP<br/>Markdown] --> B[Ingestion<br/>parsing + chunking]
     B --> C[Embeddings<br/>BAAI/bge-m3]
     C --> D[(Qdrant)]
-    B --> E[Index BM25]
+    D --> E[Index BM25]
     U[Question utilisateur] --> F[API FastAPI]
     F --> G[Recherche hybride<br/>dense + BM25]
     D --> G
     E --> G
     G --> H[Fusion RRF]
-    H --> I[Reranker<br/>bge-reranker-v2-m3]
-    I --> J[LLM<br/>Ollama / API]
+    H --> I[Cross-Encoder<br/>bge-reranker-base ONNX]
+    I --> J[LLM<br/>Qwen 2.5 via Ollama]
     J --> K[Réponse + sources]
-    K --> L[Frontend React]
+    K --> L[Frontend Next.js]
 ```
 
 ### Choix techniques
 
 | Couche | Choix |
 |---|---|
-| Frontend | React + Vite |
+| Frontend | Next.js 14 (React, TypeScript, Tailwind) |
 | Backend | Python + FastAPI + Pydantic v2 |
 | Ingestion | Python, documents Markdown |
-| Embeddings | BAAI/bge-m3 |
+| Embeddings | BAAI/bge-m3, servi par Ollama |
 | Vector store | Qdrant |
 | Recherche lexicale | BM25 |
-| Reranking | BAAI/bge-reranker-v2-m3 (si ressources disponibles) |
-| LLM | Modèle instruct via Ollama ou fournisseur compatible configurable |
-| Déploiement local | Docker Compose |
+| Reranking | BAAI/bge-reranker-base, quantifié int8, exécuté avec onnxruntime |
+| LLM | Qwen 2.5 3B via Ollama (local, sans clé API) ; fournisseur compatible OpenAI configurable |
+| Déploiement | Docker Compose (production locale), manifests Kubernetes |
 
 ## Métriques de qualité visées
 
@@ -84,59 +84,79 @@ L'évaluation compare une baseline (recherche vectorielle seule) à la version c
 ```text
 cyberguard-ai/
 ├── backend/
-├── frontend/
-├── data/
-│   └── raw/                      # corpus OWASP (Markdown)
+│   ├── app/                      # API FastAPI (routes, schémas, services, persistance)
+│   ├── retrieval/                # dense + BM25 + RRF + Cross-Encoder, métriques
+│   └── Dockerfile.backend
+├── frontend/                     # interface Next.js + Dockerfile.frontend
+├── app/services/rag_engine.py    # même pipeline, en synchrone, pour les scripts d'évaluation
+├── k8s/                          # manifests Kubernetes (kustomize)
+├── data/raw/                     # corpus OWASP (Markdown)
+├── data/processed/chunks.jsonl   # corpus découpé (scripts/build_chunks.py)
+├── scripts/                      # ingestion, indexation, évaluation
+├── tests/
 ├── docs/
-│   ├── fiche_cadrage_projet.md
-│   ├── matrice_moscow_backlog.md
-│   ├── pitch_flash_audit.md
-│   ├── choix_base_vectorielle.md
-│   ├── OWASP_ATTRIBUTION.md
-│   └── CORPUS_MANIFEST.md
-├── scripts/
-│   └── download_owasp_corpus.py
-├── docker-compose.yml
-├── .env.example
-├── .gitignore
-└── README.md
+├── docker-compose.yml            # développement : Qdrant + PostgreSQL
+└── docker-compose.prod.yml       # production locale : pile complète
 ```
 
-## Démarrage rapide
+## Démarrage rapide : pile complète
 
-Prérequis : Python 3 et Docker.
+Prérequis : Docker et [Ollama](https://ollama.com). Ollama tourne sur la machine hôte pour utiliser le GPU.
 
-1. Télécharger le corpus initial (depuis la racine du dépôt) :
+```bash
+ollama pull qwen2.5:3b
+ollama pull bge-m3
+cp .env.example .env              # puis changer POSTGRES_PASSWORD
+docker compose -f docker-compose.prod.yml up --build -d
+docker compose -f docker-compose.prod.yml ps
+```
 
-   ```bash
-   python scripts/download_owasp_corpus.py
-   ```
+Au premier lancement, le service `bootstrap` télécharge le Cross-Encoder (≈ 280 Mo, dans `models/`) puis indexe le corpus ; il s'arrête ensuite avec le code 0, c'est normal.
 
-   Le script télécharge les fichiers Markdown depuis le dépôt officiel OWASP. Voir `docs/CORPUS_MANIFEST.md` pour les 20 documents, les liens et les informations de licence.
+- Interface : <http://localhost:3000>
+- Swagger : <http://localhost:8000/docs>
+- Sondes : `/health` (vie, avec le détail des services) et `/health/ready` (503 si PostgreSQL ou Qdrant est indisponible)
 
-2. Lancer la base vectorielle locale :
+L'API charge les modèles à son démarrage, mais Ollama les décharge après 5 minutes d'inactivité ; le rechargement peut prendre plus de 30 s. Avant une démonstration, définir la variable d'environnement `OLLAMA_KEEP_ALIVE=-1` puis redémarrer Ollama.
 
-   ```bash
-   docker compose up -d
-   ```
+## Développement et tests
 
-   Qdrant est ensuite accessible sur `http://localhost:6333`, et PostgreSQL sur le port `5432`.
+Python 3.11 ou plus récent est nécessaire.
 
-3. Lancer l'API backend (depuis la racine du dépôt) :
+```bash
+python -m venv .venv                          # puis activer l'environnement
+pip install -r backend/requirements-ci.txt pytest pytest-asyncio pytest-cov ruff==0.17.8 mypy
+docker compose up -d                          # Qdrant et PostgreSQL de développement
+python scripts/download_reranker.py
+python scripts/index_chunks.py
+uvicorn backend.app.main:app --reload --port 8000
+cd frontend && npm ci && npm run dev
+```
 
-   ```bash
-   pip install -r backend/requirements.txt
-   cp .env.example .env
-   uvicorn backend.app.main:app --reload --port 8000
-   ```
+`pytest -v` n'a besoin d'aucun service externe. Pour une démo sans corpus ni LLM : `RETRIEVER_MODE=mock` et `LLM_PROVIDER=mock` dans `.env`.
 
-   Documentation interactive : `http://localhost:8000/docs`. Pour une démo sans corpus ni LLM, mettre `RETRIEVER_MODE=mock` et `LLM_PROVIDER=mock` dans `.env`. Le guide détaillé est dans `docs/guide_seance4.md`.
+Le corpus se régénère avec `python scripts/download_owasp_corpus.py` puis `python scripts/build_chunks.py`.
+
+**Évaluation :** `python scripts/eval_retrieval.py --questions data/eval/questions_en.jsonl` (Recall@5, NDCG@5) et `python scripts/eval_ragas.py` (après `pip install -r scripts/requirements-eval.txt`). Résultats : `docs/fiche_evaluation_ia.md`.
+
+## Kubernetes
+
+```bash
+docker build -f backend/Dockerfile.backend -t cyberguard-backend:latest .
+docker build -f frontend/Dockerfile.frontend --build-arg NEXT_PUBLIC_API_URL= -t cyberguard-frontend:k8s frontend
+cp k8s/secret.env.example k8s/secret.env      # puis changer le mot de passe
+kubectl apply -k k8s/
+kubectl -n cyberguard get pods,svc,ingress,hpa
+```
+
+Le cluster doit avoir un contrôleur Ingress NGINX et metrics-server (pour le HPA), et `cyberguard.local` doit pointer vers l'Ingress.
 
 ## Documentation de l'API
 
 | Méthode | Endpoint | Description |
 |---|---|---|
 | GET | `/health` | État de l'API, de PostgreSQL, de Qdrant et du LLM (`healthy` ou `degraded`) |
+| GET | `/health/ready` | 200 si l'API peut répondre, 503 sinon |
 | POST | `/api/v1/chat/stream` | Réponse RAG en streaming SSE (`text/event-stream`) |
 | POST | `/api/v1/chat/sync` | Réponse RAG complète, sans streaming |
 | GET | `/api/v1/history?limit=10&offset=0&session_id=…` | Historique paginé des messages et de leurs citations |
@@ -155,7 +175,7 @@ Prérequis : Python 3 et Docker.
 | `type` | Champs | Rôle |
 |---|---|---|
 | `status` | `message` | Étape en cours (recherche, génération) |
-| `sources` | `citations[]` | Passages retenus : `chunk_id`, `document_id`, `title`, `section`, `url`, `score`, `content_snippet` |
+| `sources` | `citations[]` | Passages retenus : `chunk_id`, `document_id`, `title`, `section`, `url`, `score`, `score_type`, `content_snippet` |
 | `token` | `content` | Fragment de la réponse |
 | `done` | `session_id`, `total_latency_ms`, `ttft_ms` | Fin du flux |
 | `error` | `message` | Erreur survenue pendant le flux |
@@ -163,7 +183,7 @@ Prérequis : Python 3 et Docker.
 ```text
 data: {"type":"status","message":"Recherche hybride (dense + BM25) dans le corpus OWASP…"}
 
-data: {"type":"sources","citations":[{"chunk_id":"Password_Storage_Cheat_Sheet-0003","document_id":"Password_Storage_Cheat_Sheet.md","title":"Password Storage","section":"Argon2id","url":"https://cheatsheetseries.owasp.org/…","score":0.032787,"content_snippet":"…"}]}
+data: {"type":"sources","citations":[{"chunk_id":"Password_Storage_Cheat_Sheet-0003","document_id":"Password_Storage_Cheat_Sheet.md","title":"Password Storage","section":"Argon2id","url":"https://cheatsheetseries.owasp.org/…","score":0.9731,"score_type":"cross_encoder","content_snippet":"…"}]}
 
 data: {"type":"token","content":"Utilisez "}
 
@@ -203,7 +223,6 @@ Encadrant : Haithem Ghazouani.
 - **Erreurs** : validation Pydantic v2 (`422`) et erreurs internes normalisées (`500`) sans stack trace brute
 
 ## Frontend (Séance 5)
-`cd frontend && npm install && npm run dev`
 ![Accueil](docs/screenshots/accueil.png)
 ![Streaming](docs/screenshots/streaming.png)
 ![Drawer des sources](docs/screenshots/source.png)

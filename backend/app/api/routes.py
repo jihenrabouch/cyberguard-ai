@@ -58,6 +58,20 @@ async def health(rag: RagService = Depends(get_rag_service), db: AsyncSession = 
     )
 
 
+@health_router.get(
+    "/health/ready",
+    tags=["Observabilité"],
+    summary="Sonde de disponibilité (200 ou 503)",
+    responses={503: {"model": ErrorResponse}},
+)
+async def ready(rag: RagService = Depends(get_rag_service), db: AsyncSession = Depends(get_db_session)):
+    """503 si l'instance ne peut pas répondre à une question. `/health` reste à 200 : c'est la sonde de vie."""
+    report = await health(rag, db)
+    if not (report.services["postgresql"] and report.services["qdrant"]):
+        raise ServiceUnavailableError("PostgreSQL ou le moteur de recherche est indisponible.")
+    return {"status": "ready"}
+
+
 # --------------------------------------------------------------------------------------
 @router.post(
     "/chat/stream",

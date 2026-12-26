@@ -10,6 +10,8 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+SNIPPET_MAX_CHARS = 1200  # supérieur à la taille d'un chunk : le drawer montre le passage exact
+
 
 def _utcnow() -> datetime:
     return datetime.now(UTC)
@@ -69,8 +71,11 @@ class CitationDTO(BaseModel):
     title: str | None = Field(default=None, description="Titre du guide OWASP.")
     section: str | None = Field(default=None, description="Section du guide.")
     url: str | None = Field(default=None, description="Lien vers la source officielle.")
-    score: float = Field(..., ge=0.0, description="Score de pertinence (RRF).")
-    content_snippet: str = Field(..., max_length=500, description="Extrait du passage (500 caractères max).")
+    score: float = Field(..., ge=0.0, description="Score de pertinence (voir `score_type`).")
+    score_type: Literal["cross_encoder", "rrf"] = Field(
+        default="rrf", description="`cross_encoder` : probabilité entre 0 et 1 ; `rrf` : somme de 1 / (60 + rang)."
+    )
+    content_snippet: str = Field(..., max_length=SNIPPET_MAX_CHARS, description="Texte du passage.")
 
 
 # Alias pour les noms utilisés dans l'énoncé / le template.

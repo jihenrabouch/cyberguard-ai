@@ -1,7 +1,84 @@
-# Fiche d'Évaluation MLOps & Benchmark RAG — Séance 3
-## Mesure Quantitative de la Qualité du Retrieval & de la Génération
+# Fiche d'Évaluation MLOps & Benchmark RAG
+
+## Partie A — Système livré (Séance 7, 26 décembre 2026) : Qwen via Ollama
+
+### A.1 Configuration
+
+| Élément | Valeur |
+|---|---|
+| Corpus | 20 guides OWASP, 975 chunks découpés par section |
+| Embeddings | `bge-m3` (1024 dimensions), Ollama, GPU |
+| Reranker | `bge-reranker-base` quantifié int8, onnxruntime, CPU, 10 candidats vers Top-5 |
+| LLM | `qwen2.5:3b`, Ollama, GPU (RTX 3060 Laptop, 6 Go) |
+| Juge Ragas | `qwen2.5:3b` (le même modèle que le générateur) |
+
+### A.2 Retrieval
+
+Pertinence jugée au niveau du guide, comme dans `backend/retrieval/evaluate.py`.
+
+| Questions | Système | Recall@5 | Bon guide au rang 1 | NDCG@5 |
+|---|---|:-:|:-:|:-:|
+| 14 en anglais (golden dataset) | Dense seul | 1,00 | 1,00 | 0,91 |
+| | Dense + BM25 + RRF | 1,00 | 1,00 | 0,91 |
+| | + Cross-Encoder | 1,00 | 1,00 | **0,93** |
+| 6 en français | Dense seul, question d'origine | 1,00 | 1,00 | 0,85 |
+| | + Cross-Encoder, sans traduction | 1,00 | 0,67 | 0,78 |
+| | + Cross-Encoder, question traduite | 1,00 | 0,83 | **0,86** |
+
+- Avec BGE-M3, la recherche dense place déjà le bon guide en tête. Le gain du Cross-Encoder sur le classement est donc faible ici ; son apport principal est un score de confiance exploitable (abstention, volet des sources).
+- **Français :** `bge-reranker-base` est entraîné sur l'anglais et le chinois. Il notait entre 0,0001 et 0,17 des passages français corrects. Qwen traduit maintenant la question avant la recherche (≈ 100 ms à chaud) : les scores passent entre 0,75 et 0,99.
+- **Abstention :** le meilleur score vaut au moins 0,24 pour les 20 questions du corpus et au plus 0,0004 pour les 6 questions hors sujet. Le seuil est fixé à 0,01. Il a été choisi sur ces mêmes questions, sans jeu de validation séparé.
+
+### A.3 Ragas (14 questions + 3 hors corpus)
+
+| ID | Question | Faithfulness | Answer Relevance | Context Recall | E2E (ms) |
+|---|---|:-:|:-:|:-:|:-:|
+| g01 | How should passwords be stored securely? | 1,00 | 0,81 | 0,80 | 5166 |
+| g02 | What are the minimum Argon2id parameters recommended for password hashing? | 0,00 | 0,00 | 1,00 | 3573 |
+| g03 | What is the difference between a salt and a pepper for password hashing? | 0,00 | 0,99 | 1,00 | 2626 |
+| g04 | How can I stop an attacker from altering my SQL queries? | 0,67 | 0,95 | 1,00 | 2144 |
+| g05 | How should I handle a table or column name that comes from user input in a SQL query? | 0,00 | 0,96 | 1,00 | 2389 |
+| g06 | Which HTTP header enables HSTS and what does it do? | 0,50 | 0,58 | 1,00 | 2029 |
+| g07 | What is a nonce in a Content Security Policy? | 1,00 | 0,97 | 1,00 | 1656 |
+| g08 | What does the strict-dynamic directive do in a Content Security Policy? | 1,00 | 0,96 | 0,67 | 1944 |
+| g09 | How do I protect against SSRF using an allow-list? | 0,50 | 0,64 | 1,00 | 2553 |
+| g10 | How long must a session ID be to be secure? | 0,67 | 0,94 | 0,67 | 2082 |
+| g11 | How do I securely validate uploaded files? | 0,56 | 0,78 | 0,75 | 3561 |
+| g12 | Why are passkeys considered phishing-resistant multi-factor authentication? | non noté | 0,99 | 1,00 | 1970 |
+| g13 | Why should the rotation of static secrets be automated? | 1,00 | 0,00 | 1,00 | 1608 |
+| g14 | How can log injection be prevented? | 0,00 | 0,92 | 1,00 | 2255 |
+| **Moyenne** | | **0,53** | **0,75** | **0,92** | **2540** |
+| Seuil | | 0,85 : **non atteint** | 0,80 : **non atteint** | 0,80 : atteint | |
+
+Abstention hors corpus : 3 sur 3.
+
+**Ces scores de Faithfulness ne sont pas fiables.** Un juge de 3 milliards de paramètres se trompe sur des cas vérifiables à la main :
+- g02 est noté 0,00 alors que la réponse reprend mot pour mot le corpus (« 19 MiB of memory, an iteration count of 2, and 1 degree of parallelism ») ;
+- g05 et g14 sont notés 0,00 alors que leurs affirmations principales figurent dans les extraits récupérés.
+
+Le juge note en plus ses propres réponses. L'objectif de 0,85 n'est donc **ni démontré ni réfuté** : il faut refaire la mesure avec un juge plus puissant (`JUDGE_MODEL=... python scripts/eval_ragas.py --reuse-answers --cache data/processed/ragas_qwen_answers.json`).
+
+Défaut réel observé dans les réponses : Qwen 3B cite parfois un extrait inexistant (g02 cite `[6]` alors que 5 extraits sont fournis). L'interface n'affiche alors pas de lien.
+
+### A.4 Latence par étape (médiane des 14 questions, modèles déjà en mémoire)
+
+| Étape | Médiane | Objectif | Statut |
+|---|:-:|:-:|:-:|
+| Encodage de la requête | 17 ms | < 30 ms | atteint |
+| Recherche dense Qdrant | 13 ms | < 40 ms | atteint |
+| BM25 | 3 ms | < 15 ms | atteint |
+| RRF | 0,1 ms | < 5 ms | atteint |
+| Cross-Encoder (10 candidats, CPU) | 942 ms | < 150 ms | **non atteint** |
+| Premier token du LLM | 536 ms | < 600 ms | atteint |
+| **Total avant affichage** | **1 459 ms** | < 1 000 ms | **non atteint** |
+
+Le total passe de 3 956 ms (Partie B) à 1 459 ms. Le Cross-Encoder reste le goulot d'étranglement : 64 % du temps d'attente. Pistes : l'exécuter sur GPU, ou réduire le nombre de candidats. À froid, le chargement de Qwen peut dépasser 30 s ; l'API charge donc les modèles à son démarrage.
 
 ---
+
+## Partie B — Première version (Séance 3) : Gemini
+
+> Mesures historiques, conservées pour comparaison : autres embeddings (`all-MiniLM-L6-v2`), autre découpage (1167 chunks), LLM et juge Gemini. Elles ne décrivent plus le système livré.
 
 ### 1. Fiche d'Identité de l'Évaluation
 

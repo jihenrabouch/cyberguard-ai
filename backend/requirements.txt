@@ -14,3 +14,7 @@ asyncpg>=0.29
 # Client HTTP asynchrone (LLM) et tests
 httpx>=0.27
 aiosqlite>=0.20
+
+# Cross-Encoder ONNX
+onnxruntime>=1.18
+tokenizers>=1.0

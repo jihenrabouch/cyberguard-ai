@@ -9,6 +9,7 @@ Utilisation (depuis la racine du projet) :
     python scripts/validate_golden.py
     python scripts/validate_golden.py --golden data/benchmark_golden.json --raw data/raw
 """
+
 import argparse
 import json
 import sys
@@ -53,7 +54,7 @@ def main():
         status = "OK " if not issues else "KO "
         problems += bool(issues)
         statut_h = (it.get("validation") or {}).get("statut", "?")
-        print(f"{status}{it.get('id','?'):<5} [{it.get('type','?'):<18}] validation humaine : {statut_h}")
+        print(f"{status}{it.get('id', '?'):<5} [{it.get('type', '?'):<18}] validation humaine : {statut_h}")
         for msg in issues:
             print(f"      - {msg}")
 

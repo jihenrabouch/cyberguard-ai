@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from ..core.exceptions import AppError
 from ..models.chat import utcnow
-from ..schemas.chat import CitationDTO, QueryRequest, StreamChunkDTO
+from ..schemas.chat import SNIPPET_MAX_CHARS, CitationDTO, QueryRequest, StreamChunkDTO
 from .llm import LLMClient, build_messages
 from .persistence import save_exchange
 from .retrieval import Retriever
@@ -35,14 +35,16 @@ def estimate_tokens(text: str) -> int:
 
 def chunk_to_citation(chunk: dict) -> CitationDTO:
     text = chunk["text"]
+    reranked = "rerank_score" in chunk
     return CitationDTO(
         chunk_id=chunk["chunk_id"],
         document_id=chunk.get("source_file") or chunk["chunk_id"],
         title=chunk.get("title"),
         section=chunk.get("section"),
         url=chunk.get("url"),
-        score=round(float(chunk.get("rrf_score", 0.0)), 6),
-        content_snippet=text if len(text) <= 500 else text[:499] + "…",
+        score=round(float(chunk["rerank_score"] if reranked else chunk.get("rrf_score", 0.0)), 6),
+        score_type="cross_encoder" if reranked else "rrf",
+        content_snippet=text if len(text) <= SNIPPET_MAX_CHARS else text[: SNIPPET_MAX_CHARS - 1] + "…",
     )
 
 
@@ -145,7 +147,9 @@ class RagService:
 
         try:
             # 1) Statut : le client sait immédiatement que la recherche a démarré.
-            yield StreamChunkDTO(type="status", message="Recherche hybride (dense + BM25) dans le corpus OWASP…")
+            yield StreamChunkDTO(
+                type="status", message="Recherche hybride (dense + BM25) et reranking dans le corpus OWASP…"
+            )
 
             # 2) Recherche (appel bloquant déporté dans un thread par le retriever).
             fetch = min(payload.top_k * 5, 100) if payload.filters else payload.top_k

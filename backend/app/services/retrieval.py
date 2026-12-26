@@ -12,6 +12,7 @@ from typing import Protocol
 
 from ..core.config import Settings
 from ..core.exceptions import RetrieverError
+from .llm import PROVIDER_PRESETS
 
 logger = logging.getLogger("cyberguard.retrieval")
 
@@ -23,39 +24,77 @@ class Retriever(Protocol):
 
 
 class HybridRetriever:
-    """Recherche hybride réelle : dense (Qdrant, BGE-M3) + lexicale (BM25) fusionnées par RRF."""
+    """Recherche hybride réelle : dense (Qdrant, BGE-M3) + BM25, fusion RRF puis Cross-Encoder."""
 
-    def __init__(self, client, embed, bm25, collection: str, max_concurrent: int = 2):
+    def __init__(
+        self,
+        client,
+        embed,
+        bm25,
+        collection: str,
+        max_concurrent: int = 2,
+        reranker=None,
+        rerank_candidates: int = 10,
+        min_rerank_score: float = 0.0,
+        translate=None,
+    ):
         self.client = client
         self.embed = embed
         self.bm25 = bm25
         self.collection = collection
+        self.reranker = reranker
+        self.rerank_candidates = rerank_candidates
+        self.min_rerank_score = min_rerank_score
+        self.translate = translate
         # Backpressure : au plus N recherches en parallèle (l'embedding sature le CPU).
         # Les requêtes supplémentaires attendent leur tour sans bloquer l'event loop.
         self._slots = asyncio.Semaphore(max_concurrent)
 
     @classmethod
     async def create(cls, settings: Settings) -> "HybridRetriever":
-        def _load():  # chargement lourd (modèle BGE-M3, index BM25) : hors de l'event loop
+        def _load():  # chargement lourd (modèles, index BM25) : hors de l'event loop
             from qdrant_client import QdrantClient
 
-            from backend.retrieval.hybrid import BgeM3Embedder, BM25Index
+            from backend.retrieval.hybrid import BgeM3Embedder, BM25Index, OllamaEmbedder, load_indexed_chunks
+            from backend.retrieval.reranker import OnnxReranker
 
-            return (
-                QdrantClient(url=settings.qdrant_url),
-                BgeM3Embedder(settings.embedding_model_name),
-                BM25Index.load(str(settings.bm25_path)),
+            client = QdrantClient(url=settings.qdrant_url)
+            embed = (
+                OllamaEmbedder(settings.ollama_base_url, settings.ollama_embedding_model)
+                if settings.embedding_provider == "ollama"
+                else BgeM3Embedder(settings.embedding_model_name)
             )
+            reranker = OnnxReranker(settings.reranker_path) if settings.reranker_path else None
+            translate = build_translator(settings)
+            try:  # charge les deux modèles d'Ollama maintenant plutôt qu'à la première question
+                embed(["démarrage"])
+                if translate:
+                    translate("Quelle est la question ?")
+            except Exception:
+                logger.warning("Préchauffage impossible : Ollama est-il lancé ?", exc_info=True)
+            bm25 = BM25Index(load_indexed_chunks(client, settings.qdrant_collection))
+            return client, embed, bm25, reranker, translate
 
-        client, embed, bm25 = await asyncio.to_thread(_load)
-        return cls(client, embed, bm25, settings.qdrant_collection, settings.max_concurrent_retrievals)
+        client, embed, bm25, reranker, translate = await asyncio.to_thread(_load)
+        return cls(
+            client,
+            embed,
+            bm25,
+            settings.qdrant_collection,
+            settings.max_concurrent_retrievals,
+            reranker,
+            settings.rerank_candidates,
+            settings.min_rerank_score,
+            translate,
+        )
 
     async def search(self, query: str, top_k: int) -> list[dict]:
         from backend.retrieval.hybrid import hybrid_search
 
         async with self._slots:
+            timings: dict[str, float] = {}
             try:
-                return await asyncio.to_thread(
+                chunks = await asyncio.to_thread(
                     hybrid_search,
                     self.client,
                     self.embed,
@@ -64,13 +103,31 @@ class HybridRetriever:
                     k_candidates=max(20, top_k),
                     top=top_k,
                     collection=self.collection,
+                    reranker=self.reranker,
+                    rerank_candidates=self.rerank_candidates,
+                    timings=timings,
+                    translate=self.translate,
                 )
             except Exception as exc:  # Qdrant coupé, collection absente, etc.
                 logger.exception("Échec de la recherche hybride")
                 raise RetrieverError("Le moteur de recherche documentaire est indisponible.") from exc
+        logger.info("Recherche : %s", timings)
+        if self.reranker and chunks and chunks[0]["rerank_score"] < self.min_rerank_score:
+            logger.info("Abstention : meilleur score Cross-Encoder %.4f", chunks[0]["rerank_score"])
+            return []
+        return chunks
 
     async def ping(self) -> bool:
         return bool(await asyncio.to_thread(self.client.collection_exists, self.collection))
+
+
+def build_translator(settings: Settings):
+    """Traducteur de requêtes, seulement si le LLM est servi par Ollama."""
+    from backend.retrieval.hybrid import OllamaTranslator
+
+    if settings.llm_provider != "ollama" or not settings.translate_queries:
+        return None
+    return OllamaTranslator(settings.ollama_base_url, settings.llm_model or PROVIDER_PRESETS["ollama"][1])
 
 
 class UnavailableRetriever:
@@ -212,8 +269,9 @@ async def build_retriever(settings: Settings) -> Retriever:
         return retriever
     except Exception as exc:
         logger.exception(
-            "Impossible de charger la recherche hybride (Qdrant lancé ? index BM25 présent dans %s ?). "
-            "L'API démarre en mode dégradé.",
-            settings.bm25_path,
+            "Impossible de charger la recherche hybride (Qdrant lancé et collection %s indexée ? reranker "
+            "présent dans %s ?). L'API démarre en mode dégradé.",
+            settings.qdrant_collection,
+            settings.reranker_path,
         )
         return UnavailableRetriever(str(exc))

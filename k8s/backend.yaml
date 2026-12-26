@@ -1,0 +1,107 @@
+# Indexation du corpus : un seul Job, pour que les réplicas de l'API n'indexent pas en même temps.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: index-corpus
+spec:
+  backoffLimit: 20 # réessaie tant que Qdrant et Ollama ne sont pas prêts
+  template:
+    spec:
+      restartPolicy: OnFailure
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: index
+          image: cyberguard-backend:latest
+          imagePullPolicy: IfNotPresent
+          command: [python, scripts/index_chunks.py, --if-needed]
+          envFrom:
+            - configMapRef: { name: backend-config }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+spec:
+  selector: { app: backend }
+  ports: [{ port: 8000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  # Pas de `replicas` : c'est le HPA qui décide.
+  selector:
+    matchLabels: { app: backend }
+  template:
+    metadata:
+      labels: { app: backend }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        - name: wait-for-index
+          image: cyberguard-backend:latest
+          imagePullPolicy: IfNotPresent
+          command: [sh, -c, "until python scripts/index_chunks.py --check; do sleep 5; done"]
+          envFrom:
+            - configMapRef: { name: backend-config }
+        - name: download-reranker
+          image: cyberguard-backend:latest
+          imagePullPolicy: IfNotPresent
+          command: [python, scripts/download_reranker.py, --out, /models/bge-reranker-base]
+          volumeMounts: [{ name: models, mountPath: /models }]
+      containers:
+        - name: api
+          image: cyberguard-backend:latest
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8000 }]
+          envFrom:
+            - configMapRef: { name: backend-config }
+            - secretRef: { name: postgres-credentials }
+          env:
+            - name: DATABASE_URL
+              value: postgresql+asyncpg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/$(POSTGRES_DB)
+          startupProbe:
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 5
+            failureThreshold: 48 # 4 min : chargement à froid des modèles
+          readinessProbe: # retire le pod du Service si PostgreSQL ou Qdrant est injoignable
+            httpGet: { path: /health/ready, port: 8000 }
+            periodSeconds: 10
+            timeoutSeconds: 4
+          livenessProbe: # répond 200 même en mode dégradé : redémarrer l'API ne réparerait pas Qdrant
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 20
+            timeoutSeconds: 4
+          resources:
+            requests: { cpu: 500m, memory: 768Mi }
+            limits: { cpu: "2", memory: 1536Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: models, mountPath: /models, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: models, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: backend
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: backend }
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu # le Cross-Encoder est l'étape limitante du pod, et il est lié au CPU
+        target: { type: Utilization, averageUtilization: 70 }

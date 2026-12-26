@@ -1,0 +1,4 @@
+# Évaluation Ragas (locale, juge Ollama) : à installer en plus de backend/requirements.txt
+ragas==0.4.4
+langchain-openai==1.7.4
+langchain-community==0.4.2

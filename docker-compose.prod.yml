@@ -1,0 +1,103 @@
+# ==============================================================================
+# Production locale : docker compose -f docker-compose.prod.yml up --build -d
+#
+# Prérequis :
+#   1. cp .env.example .env            (puis changer POSTGRES_PASSWORD)
+#   2. Ollama lancé sur la machine     (ollama pull qwen2.5:3b && ollama pull bge-m3)
+# Ollama reste hors de Docker pour utiliser directement le GPU.
+# Qdrant et PostgreSQL ne sont pas publiés : seuls le frontend et l'API sont accessibles.
+# ==============================================================================
+name: cyberguard-prod
+
+x-hardening: &hardening
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-backend: &backend
+  <<: *hardening
+  image: cyberguard-backend:latest
+  extra_hosts: ["host.docker.internal:host-gateway"] # nécessaire sous Linux
+  networks: [internal]
+
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.10.1 # >= 1.10 : l'API query_points n'existe pas en v1.9
+    restart: always
+    volumes: [qdrant_storage:/qdrant/storage]
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/6333 && printf \"GET /readyz HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q \"200 OK\" <&3'"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [internal]
+
+  postgres:
+    image: postgres:16-alpine
+    restart: always
+    environment: &postgres-env
+      POSTGRES_USER: ${POSTGRES_USER:-appuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copier .env.example en .env}
+      POSTGRES_DB: ${POSTGRES_DB:-federateur_dev}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [internal]
+
+  # Tâche unique : télécharge le reranker si besoin, puis indexe le corpus si la collection est incomplète.
+  bootstrap:
+    <<: *backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile.backend
+    restart: "no"
+    command: ["sh", "-c", "python scripts/download_reranker.py --out /models/bge-reranker-base && python scripts/index_chunks.py --if-needed"]
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+    volumes: ["./models:/models"]
+    healthcheck: { disable: true }
+    depends_on:
+      qdrant: { condition: service_healthy }
+
+  backend:
+    <<: *backend
+    restart: always
+    ports: ["8000:8000"]
+    environment:
+      ENVIRONMENT: production
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-appuser}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-federateur_dev}
+      QDRANT_URL: http://qdrant:6333
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      LLM_PROVIDER: ollama
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b}
+      CORS_ORIGINS: http://localhost:3000
+    volumes: ["./models:/models:ro"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      bootstrap: { condition: service_completed_successfully }
+
+  frontend:
+    <<: *hardening
+    image: cyberguard-frontend:latest
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.frontend
+      args: { NEXT_PUBLIC_API_URL: "http://localhost:8000" }
+    restart: always
+    ports: ["3000:3000"]
+    depends_on:
+      backend: { condition: service_healthy }
+    networks: [internal]
+
+volumes:
+  qdrant_storage:
+  postgres_data:
+
+networks:
+  internal:

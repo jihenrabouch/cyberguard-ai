@@ -22,7 +22,7 @@ export const ChatWindow: React.FC = () => {
     stopGeneration,
   } = useChatStream(`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/api/v1/chat/stream`);
   const last = [...messages].reverse().find((m) => m.role === "assistant");
-  const scores = last?.citations?.map((x) => normalizeScore(x.score)) ?? [];
+  const scores = last?.citations?.map((x) => normalizeScore(x)) ?? [];
   const confidence = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -113,7 +113,7 @@ export const ChatWindow: React.FC = () => {
                       >
                         <span className="font-bold">[{idx + 1}]</span>
                         <span className="truncate max-w-[130px]">{c.document_id}</span>
-                        <span className="text-[10px] opacity-75 font-mono">{Math.round(normalizeScore(c.score) * 100)}%</span>
+                        <span className="text-[10px] opacity-75 font-mono">{Math.round(normalizeScore(c) * 100)}%</span>
                       </button>
                     ))}
                   </div>

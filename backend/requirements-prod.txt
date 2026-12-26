@@ -1,0 +1,18 @@
+# Dépendances de l'image Docker : ni PyTorch ni sentence-transformers.
+# Embeddings et LLM sont servis par Ollama, le Cross-Encoder tourne avec onnxruntime.
+# Versions figées : l'image testée est l'image livrée, et sa taille reste sous 350 Mo.
+fastapi==0.168.5
+uvicorn==0.58.0
+uvloop==0.24.0
+httptools==0.9.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+sse-starlette==4.0.3
+sqlalchemy[asyncio]==2.1.10
+asyncpg==0.32.0
+httpx==0.29.0
+numpy==2.4.6
+qdrant-client==1.21.0
+rank-bm25==0.2.2
+onnxruntime==1.32.0
+tokenizers==1.0.1
