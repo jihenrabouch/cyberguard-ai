@@ -1,0 +1,37 @@
+﻿@base = http://127.0.0.1:8000
+
+### Health
+GET {{base}}/health
+
+### OpenAPI
+GET {{base}}/openapi.json
+
+### Sync chat
+POST {{base}}/api/v1/chat/sync
+Content-Type: application/json
+
+{
+  "session_id": "test-seance-4",
+  "prompt": "Comment proteger un cookie de session ?"
+}
+
+### History
+GET {{base}}/api/v1/history?session_id=test-seance-4&limit=10&offset=0
+
+### SSE Stream
+POST {{base}}/api/v1/chat/stream
+Content-Type: application/json
+
+{
+  "session_id": "test-seance-4-sse",
+  "prompt": "Comment proteger un cookie de session ?"
+}
+
+### Validation error (422)
+POST {{base}}/api/v1/chat/sync
+Content-Type: application/json
+
+{
+  "session_id": "test-422",
+  "prompt": "   "
+}

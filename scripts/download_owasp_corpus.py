@@ -4,9 +4,10 @@
 Run from the repository root:
     python scripts/download_owasp_corpus.py
 """
+
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
-from urllib.error import URLError, HTTPError
 
 BASE = "https://raw.githubusercontent.com/OWASP/CheatSheetSeries/master/cheatsheets/"
 
@@ -37,6 +38,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "data" / "raw"
 DEST.mkdir(parents=True, exist_ok=True)
 
+
 def main():
     failures = []
     for filename in FILES:
@@ -57,6 +59,7 @@ def main():
     if failures:
         print("Some files could not be downloaded. Check the official repository and retry.")
         raise SystemExit(1)
+
 
 if __name__ == "__main__":
     main()

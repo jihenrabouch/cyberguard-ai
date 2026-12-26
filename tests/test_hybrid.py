@@ -7,9 +7,30 @@ from backend.retrieval.hybrid import BM25Index, build_dense_index, hybrid_search
 
 DIM = 64
 CHUNKS = [
-    {"chunk_id": "pw-1", "text": "Use bcrypt or Argon2 to hash passwords with a salt", "title": "Password Storage", "section": "Hashing", "url": "u1", "source_file": "Password_Storage_Cheat_Sheet.md"},
-    {"chunk_id": "sql-1", "text": "Use parameterized queries to prevent SQL injection", "title": "SQL Injection Prevention", "section": "Defenses", "url": "u2", "source_file": "SQL_Injection_Prevention_Cheat_Sheet.md"},
-    {"chunk_id": "sess-1", "text": "Regenerate the session identifier after login and set cookie flags", "title": "Session Management", "section": "Cookies", "url": "u3", "source_file": "Session_Management_Cheat_Sheet.md"},
+    {
+        "chunk_id": "pw-1",
+        "text": "Use bcrypt or Argon2 to hash passwords with a salt",
+        "title": "Password Storage",
+        "section": "Hashing",
+        "url": "u1",
+        "source_file": "Password_Storage_Cheat_Sheet.md",
+    },
+    {
+        "chunk_id": "sql-1",
+        "text": "Use parameterized queries to prevent SQL injection",
+        "title": "SQL Injection Prevention",
+        "section": "Defenses",
+        "url": "u2",
+        "source_file": "SQL_Injection_Prevention_Cheat_Sheet.md",
+    },
+    {
+        "chunk_id": "sess-1",
+        "text": "Regenerate the session identifier after login and set cookie flags",
+        "title": "Session Management",
+        "section": "Cookies",
+        "url": "u3",
+        "source_file": "Session_Management_Cheat_Sheet.md",
+    },
 ]
 
 

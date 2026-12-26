@@ -10,11 +10,10 @@ Fonctionnalités :
 5. Insertion des points vectoriels avec gestion de persistance
 """
 
+import logging
 import os
 import sys
 import uuid
-import logging
-from typing import List, Dict, Any
 from pathlib import Path
 
 # Configuration du logging
@@ -36,7 +35,7 @@ except ImportError as e:
 QDRANT_HOST = os.getenv("QDRANT_HOST", "localhost")
 QDRANT_PORT = int(os.getenv("QDRANT_REST_PORT", 6333))
 COLLECTION_NAME = os.getenv("QDRANT_COLLECTION_NAME", "rag_enterprise_docs")
-EMBEDDING_MODEL_NAME = os.getenv("EMBEDDING_MODEL_NAME", "all-MiniLM-L6-v2") # Remplacer par BAAI/bge-m3 en GPU
+EMBEDDING_MODEL_NAME = os.getenv("EMBEDDING_MODEL_NAME", "all-MiniLM-L6-v2")  # Remplacer par BAAI/bge-m3 en GPU
 
 
 class IngestionEngine:
@@ -59,20 +58,17 @@ class IngestionEngine:
             logger.info(f"Création de la collection '{collection_name}' (dim={self.vector_dim}, metric=Cosine)...")
             self.client.create_collection(
                 collection_name=collection_name,
-                vectors_config=qmodels.VectorParams(
-                    size=self.vector_dim,
-                    distance=qmodels.Distance.COSINE
-                ),
+                vectors_config=qmodels.VectorParams(size=self.vector_dim, distance=qmodels.Distance.COSINE),
                 hnsw_config=qmodels.HnswConfigDiff(
-                    m=16,               # Nombre de liens par nœud dans le graphe
-                    ef_construct=100    # Précision lors de la construction
-                )
+                    m=16,  # Nombre de liens par nœud dans le graphe
+                    ef_construct=100,  # Précision lors de la construction
+                ),
             )
             logger.info("Collection créée avec succès.")
         else:
             logger.info(f"La collection '{collection_name}' existe déjà.")
 
-    def chunk_text(self, text: str, chunk_size: int = 500, overlap: int = 50) -> List[str]:
+    def chunk_text(self, text: str, chunk_size: int = 500, overlap: int = 50) -> list[str]:
         """Découpage récursif simple par paragraphes et phrases."""
         paragraphs = text.split("\n\n")
         chunks = []
@@ -122,7 +118,7 @@ class IngestionEngine:
                         "source": doc.name,
                         "chunk_index": idx,
                         "content": chunk,
-                        "char_count": len(chunk)
+                        "char_count": len(chunk),
                     }
                     # ID déterministe ou UUID
                     point_id = str(uuid.uuid4())
@@ -140,23 +136,16 @@ class IngestionEngine:
         logger.info(f"Démarrage de la vectorisation de {total_chunks} chunks par lots de {batch_size}...")
 
         for i in range(0, total_chunks, batch_size):
-            batch = all_points[i:i + batch_size]
+            batch = all_points[i : i + batch_size]
             texts = [item[1] for item in batch]
             embeddings = self.embedder.encode(texts, show_progress_bar=False, normalize_embeddings=True)
 
             qdrant_points = [
-                qmodels.PointStruct(
-                    id=item[0],
-                    vector=embeddings[idx].tolist(),
-                    payload=item[2]
-                )
+                qmodels.PointStruct(id=item[0], vector=embeddings[idx].tolist(), payload=item[2])
                 for idx, item in enumerate(batch)
             ]
 
-            self.client.upsert(
-                collection_name=COLLECTION_NAME,
-                points=qdrant_points
-            )
+            self.client.upsert(collection_name=COLLECTION_NAME, points=qdrant_points)
             logger.info(f"Progression : {min(i + batch_size, total_chunks)} / {total_chunks} insérés.")
 
         logger.info("Ingestion vectorielle terminée avec succès !")
@@ -166,4 +155,3 @@ if __name__ == "__main__":
     engine = IngestionEngine()
     engine.create_collection_if_not_exists()
     engine.ingest_documents()
-

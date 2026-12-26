@@ -6,6 +6,7 @@ Usage (depuis la racine du dépôt, Qdrant lancé avec `docker compose up -d`) :
 Contrôles des critères d'acceptation US-03 : nombre de points Qdrant = nombre de chunks,
 indexation en moins de 10 minutes. Le script s'arrête avec une erreur si les chunks sont invalides.
 """
+
 import argparse
 import sys
 import time
@@ -34,7 +35,9 @@ print(f"{len(chunks)} chunks chargés")
 missing = [c.get("chunk_id", "?") for c in chunks if any(not c.get(f) for f in REQUIRED_FIELDS)]
 dups = [cid for cid, n in Counter(c.get("chunk_id") for c in chunks).items() if n > 1]
 if missing or dups:
-    print(f"ERREUR : {len(missing)} chunk(s) avec champ manquant {missing[:5]}, {len(dups)} chunk_id en double {dups[:5]}")
+    print(
+        f"ERREUR : {len(missing)} chunk(s) avec champ manquant {missing[:5]}, {len(dups)} chunk_id en double {dups[:5]}"
+    )
     sys.exit(1)
 
 start = time.time()

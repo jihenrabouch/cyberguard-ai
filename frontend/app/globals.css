@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.cyber-bg {
+  background-color: #030b22;
+  background-image: linear-gradient(rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+    radial-gradient(circle at 75% 30%, #0b3a8f 0%, transparent 55%);
+  background-size: 40px 40px, 40px 40px, 100% 100%;
+  animation: grid 8s linear infinite;
+}
+.spin { transform-origin: 150px 150px; animation: spin 24s linear infinite; }
+.reverse { animation-direction: reverse; animation-duration: 14s; }
+.float { animation: float 4s ease-in-out infinite; }
+.scan { animation: scan 2.5s ease-in-out infinite alternate; }
+.fade-up { animation: fadeUp 0.8s ease-out both; }
+@keyframes grid { to { background-position: 0 40px, 40px 0, 0 0; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes float { 50% { transform: translateY(-8px); } }
+@keyframes scan { to { transform: translateY(100px); } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) { .cyber-bg, .spin, .float, .scan, .fade-up { animation: none; } }

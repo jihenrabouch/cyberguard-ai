@@ -3,11 +3,10 @@ Script de Test de Recherche Vectorielle Top-5 avec Scores Cosinus et Filtre (Sé
 Compatible avec qdrant-client 1.20+ et serveur Qdrant v1.9.0 via l'API REST /points/search.
 """
 
-import os
-import json
 import argparse
+import json
 import logging
-from typing import Optional, List
+import os
 from urllib import request as urlrequest
 from urllib.error import HTTPError, URLError
 
@@ -17,6 +16,7 @@ from sentence_transformers import SentenceTransformer
 
 try:
     from dotenv import load_dotenv
+
     load_dotenv()
 except ImportError:
     pass
@@ -42,10 +42,10 @@ def search_qdrant_rest(
     host: str,
     port: int,
     collection: str,
-    query_vector: List[float],
+    query_vector: list[float],
     limit: int,
-    query_filter: Optional[qmodels.Filter],
-) -> List[SearchHit]:
+    query_filter: qmodels.Filter | None,
+) -> list[SearchHit]:
     """Appelle l'endpoint REST /points/search (supporté par Qdrant v1.9.0)."""
     body = {
         "vector": query_vector,
@@ -75,7 +75,7 @@ def search_qdrant_rest(
     except URLError as e:
         raise RuntimeError(f"Impossible de joindre Qdrant sur {url}: {e.reason}") from e
 
-    hits: List[SearchHit] = []
+    hits: list[SearchHit] = []
     for item in data.get("result", []):
         hits.append(
             SearchHit(
@@ -89,7 +89,7 @@ def search_qdrant_rest(
 def run_search(
     query: str,
     top_k: int = 5,
-    category: Optional[str] = None,
+    category: str | None = None,
     collection: str = COLLECTION_NAME,
     host: str = QDRANT_HOST,
     port: int = QDRANT_PORT,
@@ -104,7 +104,7 @@ def run_search(
     logger.info(f"Requête : '{query}' | Filtre category={category or 'AUCUN'} | Top-{top_k}")
     query_vector = embedder.encode(query, normalize_embeddings=True).tolist()
 
-    q_filter: Optional[qmodels.Filter] = None
+    q_filter: qmodels.Filter | None = None
     if category:
         q_filter = qmodels.Filter(
             must=[
@@ -144,12 +144,15 @@ def run_search(
 def parse_args():
     parser = argparse.ArgumentParser(description="Recherche vectorielle Top-5 filtrée dans Qdrant")
     parser.add_argument(
-        "--query", "-q",
+        "--query",
+        "-q",
         default="Comment stocker les mots de passe de manière sécurisée ?",
         help="Question à rechercher",
     )
     parser.add_argument("--top-k", "-k", type=int, default=5, help="Nombre de résultats (défaut: 5)")
-    parser.add_argument("--category", "-c", default=None, help="Filtrer par catégorie (ex: password_storage, injection)")
+    parser.add_argument(
+        "--category", "-c", default=None, help="Filtrer par catégorie (ex: password_storage, injection)"
+    )
     parser.add_argument("--collection", default=COLLECTION_NAME, help="Nom de la collection Qdrant")
     parser.add_argument("--host", default=QDRANT_HOST, help="Hôte Qdrant")
     parser.add_argument("--port", type=int, default=QDRANT_PORT, help="Port REST Qdrant")
