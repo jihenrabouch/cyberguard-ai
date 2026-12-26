@@ -153,10 +153,11 @@ Les dates sont celles des commits du dépôt.
 - Corpus complet redécoupé par section : 975 chunks.
 - Dockerfiles multi-stage sans root ; `docker-compose.prod.yml` avec sondes de santé.
 - Manifestes Kubernetes : Ingress, StatefulSets, Job d'indexation, HPA de 2 à 8 réplicas.
+- Déploiement testé sur un cluster local à un nœud (Docker Desktop, Kubernetes 1.30) avec `k8s-local/` : 19 questions sur 19 réussies, premier mot en 1,51 s (médiane), ajout automatique d'un second réplica sous charge, données conservées après recréation des pods.
 - Nouvelle évaluation Ragas, entièrement locale, sur les 17 questions.
 
 **Outils et modèles :** Docker, Docker Compose, Kubernetes, Kustomize, Ollama, `qwen3.5:4b`, `bge-m3`, `onnxruntime`, Ragas. Assistance au développement : Claude Code.
-**Fichiers :** `backend/Dockerfile.backend`, `frontend/Dockerfile.frontend`, `docker-compose.prod.yml`, `k8s/`, `backend/retrieval/reranker.py`, `scripts/build_chunks.py`, `tests/test_seance7.py`
+**Fichiers :** `backend/Dockerfile.backend`, `frontend/Dockerfile.frontend`, `docker-compose.prod.yml`, `k8s/`, `k8s-local/`, `backend/retrieval/reranker.py`, `scripts/build_chunks.py`, `tests/test_seance7.py`
 **Commits :** Yassmine.
 
 ---
@@ -192,7 +193,7 @@ Le détail et les conditions de mesure sont dans [fiche_evaluation_ia.md](fiche_
 - Le juge Ragas est le même modèle que le générateur : les scores sont indicatifs, pas une preuve indépendante.
 - Le golden dataset compte 17 questions, alors que le cadrage en prévoyait 80 à 120.
 - Le Cross-Encoder prend environ 1 s sur CPU, pour un objectif de 150 ms.
-- Les manifestes Kubernetes sont générés sans erreur, mais n'ont pas été déployés sur un cluster.
+- Kubernetes a été testé sur un cluster local à un seul nœud, avec Ollama hors du cluster. Ni un cluster à plusieurs nœuds, ni le StatefulSet Ollama de `k8s/` n'ont été testés.
 - Il n'y a ni authentification des utilisateurs ni limitation de débit.
 
 ## 7. Lancer le projet
