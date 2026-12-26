@@ -6,6 +6,7 @@ Ne télécharge rien si les fichiers sont déjà présents ; leur empreinte SHA-
 
 import argparse
 import hashlib
+import socket
 import sys
 import urllib.request
 from pathlib import Path
@@ -32,7 +33,8 @@ def main() -> None:
         if target.exists() and sha256(target) == expected:
             print(f"{name} : déjà présent")
             continue
-        partial = target.with_suffix(".part")
+        # Nom propre à chaque pod : deux réplicas peuvent partager le même volume.
+        partial = target.with_suffix(f".{socket.gethostname()}.part")
         print(f"{name} : téléchargement…", flush=True)
         urllib.request.urlretrieve(f"{REPO}/{remote}", partial)
         if sha256(partial) != expected:

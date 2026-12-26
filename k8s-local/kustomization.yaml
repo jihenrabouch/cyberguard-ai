@@ -1,0 +1,47 @@
+# Variante locale : cluster à un nœud de Docker Desktop. Réutilise k8s/ et ne change que l'indispensable :
+#   - Ollama reste sur la machine hôte, pour utiliser le GPU ;
+#   - 1 à 2 réplicas de l'API au lieu de 2 à 8 (mémoire de Docker limitée à environ 8 Go) ;
+#   - limites de l'API relevées : le Cross-Encoder tourne sur CPU et l'API approche 1,5 Go ;
+#   - le Cross-Encoder est gardé sur un volume persistant ;
+#   - hôte cyberguard.localhost, résolu par les navigateurs sans modifier le fichier hosts.
+# Déploiement : voir « Kubernetes » dans le README.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: cyberguard
+resources:
+  - ../k8s
+  - reranker-pvc.yaml
+configMapGenerator:
+  - name: backend-config
+    behavior: merge
+    literals:
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+      - CORS_ORIGINS=http://cyberguard.localhost
+patches:
+  - target: { kind: StatefulSet, name: ollama }
+    patch: |
+      apiVersion: apps/v1
+      kind: StatefulSet
+      metadata: { name: ollama }
+      $patch: delete
+  - target: { kind: Service, name: ollama }
+    patch: |
+      apiVersion: v1
+      kind: Service
+      metadata: { name: ollama }
+      $patch: delete
+  - target: { kind: HorizontalPodAutoscaler, name: backend }
+    patch: |
+      - { op: replace, path: /spec/minReplicas, value: 1 }
+      - { op: replace, path: /spec/maxReplicas, value: 2 }
+  - target: { kind: Deployment, name: backend }
+    patch: |
+      - { op: test, path: /spec/template/spec/volumes/0/name, value: models }
+      - { op: replace, path: /spec/template/spec/volumes/0, value: { name: models, persistentVolumeClaim: { claimName: reranker-models } } }
+      - { op: replace, path: /spec/template/spec/containers/0/resources/limits, value: { cpu: "6", memory: 2Gi } }
+  - target: { kind: Deployment, name: frontend }
+    patch: |
+      - { op: replace, path: /spec/replicas, value: 1 }
+  - target: { kind: Ingress, name: cyberguard }
+    patch: |
+      - { op: replace, path: /spec/rules/0/host, value: cyberguard.localhost }

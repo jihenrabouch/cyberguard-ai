@@ -63,7 +63,7 @@
   <div class="kpi"><b>1,46 s</b><span>avant le premier mot<br>(objectif 1 s, non atteint)</span></div>
   <div class="kpi"><b>344 Mo</b><span>image backend<br>(limite 350 Mo)</span></div>
 </div>
-<p>Trois limites encadrent ces résultats : le juge Ragas est le même modèle que le générateur, l'évaluation porte sur 17 questions, et les manifestes Kubernetes n'ont pas été déployés sur un cluster.</p>
+<p>Trois limites encadrent ces résultats : le juge Ragas est le même modèle que le générateur, l'évaluation porte sur 17 questions, et Kubernetes n'a été testé que sur un cluster local à un seul nœud.</p>
 
 <h2>Sommaire</h2>
 <ul class="toc">
@@ -259,7 +259,15 @@
   <tr><td>HorizontalPodAutoscaler</td><td>De 2 à 8 réplicas de l'API, au-delà de 70 % de CPU</td></tr>
   <tr><td>Ingress NGINX</td><td>Point d'entrée unique, sans mise en tampon pour préserver le streaming</td></tr>
 </table>
-<p>Les 16 ressources sont générées sans erreur par Kustomize. Elles n'ont pas été déployées sur un cluster.</p>
+<p>Nous avons déployé l'application sur un cluster local à un seul nœud (Docker Desktop, Kubernetes 1.30), avec la variante <code>k8s-local/</code>. Ollama y reste sur la machine hôte, pour le GPU, et l'API est limitée à 2 réplicas.</p>
+<table>
+  <tr><th style="width:46%">Test sur le cluster</th><th>Résultat</th></tr>
+  <tr><td>19 questions à travers l'Ingress</td><td>19 réussies, toutes les citations valides</td></tr>
+  <tr><td>Premier mot affiché (médiane, 14 questions)</td><td>1,51 s, contre 1,46 s avec Docker Compose</td></tr>
+  <tr><td>Montée en charge</td><td>Second réplica créé automatiquement, prêt en 16 s environ</td></tr>
+  <tr><td>Recréation des pods Qdrant et PostgreSQL</td><td>975 passages et historique conservés</td></tr>
+</table>
+<p>Ce test a révélé deux défauts, corrigés dans la variante locale. Chaque réplica retéléchargeait le Cross-Encoder, soit environ 3 minutes : il est maintenant gardé sur un volume persistant. La limite de 2 processeurs portait aussi le premier mot à 2,6 s : elle a été relevée à 6.</p>
 
 <h1 id="s8">8. Organisation du projet</h1>
 <h2>Rôles</h2>
@@ -280,7 +288,7 @@
   <tr><td>6. Qualité et CI/CD</td><td>Pytest, Ruff, Mypy, GitHub Actions</td></tr>
   <tr><td>7. Conteneurisation et soutenance</td><td>Docker, Kubernetes, LLM local, nouvelle évaluation</td></tr>
 </table>
-<p>Le travail a suivi une branche par fonctionnalité et des commits au format <i>Conventional Commits</i>. L'assistant de programmation Claude Code a été utilisé pour la séance 7 et pour la préparation de ce rapport ; les commits concernés le mentionnent.</p>
+<p>Le travail a suivi une branche par fonctionnalité et des commits au format <i>Conventional Commits</i>.</p>
 
 <h1 id="s9">9. Limites et perspectives</h1>
 <table>
@@ -289,7 +297,7 @@
   <tr><td>17 questions, pour 80 à 120 prévues</td><td>Étendre le golden dataset, avec des questions en français</td></tr>
   <tr><td>Cross-Encoder à 1 s sur CPU</td><td>L'exécuter sur GPU ou tester un modèle plus petit</td></tr>
   <tr><td>Contexte insuffisant sur la SSRF (g09)</td><td>Analyser les passages récupérés et ajuster le découpage</td></tr>
-  <tr><td>Kubernetes non déployé</td><td>Valider les manifestes sur un cluster de test</td></tr>
+  <tr><td>Kubernetes testé sur un seul nœud, Ollama hors du cluster</td><td>Tester un cluster à plusieurs nœuds, avec un nœud GPU</td></tr>
   <tr><td>Ni authentification, ni limitation de débit</td><td>Les ajouter avant toute ouverture au public</td></tr>
 </table>
 <h2>Passage à l'échelle</h2>

@@ -90,6 +90,7 @@ cyberguard-ai/
 ├── frontend/                     # interface Next.js + Dockerfile.frontend
 ├── app/services/rag_engine.py    # même pipeline, en synchrone, pour les scripts d'évaluation
 ├── k8s/                          # manifests Kubernetes (kustomize)
+├── k8s-local/                    # variante pour le cluster local de Docker Desktop
 ├── data/raw/                     # corpus OWASP (Markdown)
 ├── data/processed/chunks.jsonl   # corpus découpé (scripts/build_chunks.py)
 ├── scripts/                      # ingestion, indexation, évaluation
@@ -150,6 +151,30 @@ kubectl -n cyberguard get pods,svc,ingress,hpa
 ```
 
 Le cluster doit avoir un contrôleur Ingress NGINX et metrics-server (pour le HPA), et `cyberguard.local` doit pointer vers l'Ingress.
+
+### Cluster local (Docker Desktop)
+
+`k8s-local/` réutilise `k8s/` avec quelques différences : Ollama reste sur la machine pour utiliser le GPU, l'API a 1 à 2 réplicas et des limites de ressources plus hautes, le Cross-Encoder est gardé sur un volume persistant, et l'application répond sur `http://cyberguard.localhost`.
+
+1. Activer Kubernetes dans Docker Desktop, puis construire les deux images et créer `k8s/secret.env` comme ci-dessus.
+2. Installer les composants du cluster (une seule fois) :
+
+```bash
+kubectl config use-context docker-desktop
+kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.14.5/deploy/static/provider/cloud/deploy.yaml
+kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.7.2/components.yaml
+kubectl -n kube-system patch deployment metrics-server --type=json -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
+```
+
+3. Arrêter la pile Docker Compose pour libérer la mémoire, puis déployer :
+
+```bash
+docker compose -f docker-compose.prod.yml stop
+kubectl apply -k k8s-local/
+kubectl -n cyberguard get pods -w
+```
+
+`--kubelet-insecure-tls` ne convient qu'à un cluster de développement. Pour tout retirer, données comprises : `kubectl delete -k k8s-local/`.
 
 ## Documentation de l'API
 

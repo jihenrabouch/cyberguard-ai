@@ -1,0 +1,9 @@
+# Garde le Cross-Encoder (≈ 280 Mo) entre deux pods : sans ce volume, chaque nouveau réplica le retélécharge
+# avant de servir. ReadWriteOnce suffit sur un seul nœud ; à plusieurs nœuds, il faudrait ReadWriteMany.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: reranker-models
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 1Gi } }

@@ -51,7 +51,7 @@ Machine de mesure : Windows 10, GPU NVIDIA RTX 3060 Laptop (6 Go).
 
 Les dates sont celles des commits du dépôt.
 
-### Séance 1 — Idéation et cadrage (16 novembre 2026)
+### Séance 1 — Idéation et cadrage
 
 **Objectif :** choisir un problème réel et cadrer le projet avant de coder.
 
@@ -66,7 +66,7 @@ Les dates sont celles des commits du dépôt.
 **Fichiers :** `docs/fiche_cadrage_projet.md`, `docs/matrice_moscow_backlog.md`, `docs/pitch_flash_audit.md`, `docs/CORPUS_MANIFEST.md`, `docs/OWASP_ATTRIBUTION.md`
 **Commits :** équipe, déposés par Jihen.
 
-### Séance 2 — Ingestion et base vectorielle (22 novembre 2026)
+### Séance 2 — Ingestion et base vectorielle
 
 **Objectif :** transformer les documents en index interrogeables.
 
@@ -81,7 +81,7 @@ Les dates sont celles des commits du dépôt.
 **Fichiers :** `scripts/ingest.py`, `scripts/index_chunks.py`, `scripts/search_test.py`, `backend/retrieval/hybrid.py`, `backend/retrieval/evaluate.py`
 **Commits :** Jihen.
 
-### Séance 3 — RAG hybride et MLOps (30 novembre 2026)
+### Séance 3 — RAG hybride et MLOps
 
 **Objectif :** améliorer la pertinence et mesurer la qualité.
 
@@ -97,7 +97,7 @@ Les dates sont celles des commits du dépôt.
 **Fichiers :** `app/services/rag_engine.py`, `data/benchmark_golden.json`, `scripts/eval_ragas.py`, `docs/fiche_evaluation_ia.md` (partie B)
 **Commits :** Yassmine.
 
-### Séance 4 — Backend FastAPI (7, 24 et 25 décembre 2026)
+### Séance 4 — Backend FastAPI
 
 **Objectif :** exposer le moteur par une API asynchrone.
 
@@ -113,7 +113,7 @@ Les dates sont celles des commits du dépôt.
 **Fichiers :** `backend/app/`, `backend/migrations/add_ttft_ms.sql`, `backend/api_tests.http`
 **Commits :** Hela (API), Jihen (migration, documentation SSE, correctif).
 
-### Séance 5 — Frontend et streaming (25 décembre 2026)
+### Séance 5 — Frontend et streaming
 
 **Objectif :** offrir une interface fluide et transparente.
 
@@ -127,7 +127,7 @@ Les dates sont celles des commits du dépôt.
 **Fichiers :** `frontend/components/` (`ChatWindow`, `SourceDrawer`, `AnalyticsDashboard`, `useChatStream`)
 **Commits :** Hela.
 
-### Séance 6 — Qualité, tests et CI/CD (25 décembre 2026)
+### Séance 6 — Qualité, tests et CI/CD
 
 **Objectif :** garantir que le code reste correct à chaque modification.
 
@@ -140,7 +140,7 @@ Les dates sont celles des commits du dépôt.
 **Fichiers :** `tests/`, `.github/workflows/ci.yml`, `pyproject.toml`, `pytest.ini`
 **Commits :** Jihen.
 
-### Séance 7 — Conteneurisation, Kubernetes et soutenance (26 décembre 2026)
+### Séance 7 — Conteneurisation, Kubernetes et soutenance
 
 **Objectif :** livrer une pile complète, prête pour la démonstration.
 
@@ -153,10 +153,11 @@ Les dates sont celles des commits du dépôt.
 - Corpus complet redécoupé par section : 975 chunks.
 - Dockerfiles multi-stage sans root ; `docker-compose.prod.yml` avec sondes de santé.
 - Manifestes Kubernetes : Ingress, StatefulSets, Job d'indexation, HPA de 2 à 8 réplicas.
+- Déploiement testé sur un cluster local à un nœud (Docker Desktop, Kubernetes 1.30) avec `k8s-local/` : 19 questions sur 19 réussies, premier mot en 1,51 s (médiane), ajout automatique d'un second réplica sous charge, données conservées après recréation des pods.
 - Nouvelle évaluation Ragas, entièrement locale, sur les 17 questions.
 
-**Outils et modèles :** Docker, Docker Compose, Kubernetes, Kustomize, Ollama, `qwen3.5:4b`, `bge-m3`, `onnxruntime`, Ragas. Assistance au développement : Claude Code (voir les co-auteurs des commits).
-**Fichiers :** `backend/Dockerfile.backend`, `frontend/Dockerfile.frontend`, `docker-compose.prod.yml`, `k8s/`, `backend/retrieval/reranker.py`, `scripts/build_chunks.py`, `tests/test_seance7.py`
+**Outils et modèles :** Docker, Docker Compose, Kubernetes, Kustomize, Ollama, `qwen3.5:4b`, `bge-m3`, `onnxruntime`, Ragas.
+**Fichiers :** `backend/Dockerfile.backend`, `frontend/Dockerfile.frontend`, `docker-compose.prod.yml`, `k8s/`, `k8s-local/`, `backend/retrieval/reranker.py`, `scripts/build_chunks.py`, `tests/test_seance7.py`
 **Commits :** Yassmine.
 
 ---
@@ -192,7 +193,7 @@ Le détail et les conditions de mesure sont dans [fiche_evaluation_ia.md](fiche_
 - Le juge Ragas est le même modèle que le générateur : les scores sont indicatifs, pas une preuve indépendante.
 - Le golden dataset compte 17 questions, alors que le cadrage en prévoyait 80 à 120.
 - Le Cross-Encoder prend environ 1 s sur CPU, pour un objectif de 150 ms.
-- Les manifestes Kubernetes sont générés sans erreur, mais n'ont pas été déployés sur un cluster.
+- Kubernetes a été testé sur un cluster local à un seul nœud, avec Ollama hors du cluster. Ni un cluster à plusieurs nœuds, ni le StatefulSet Ollama de `k8s/` n'ont été testés.
 - Il n'y a ni authentification des utilisateurs ni limitation de débit.
 
 ## 7. Lancer le projet
